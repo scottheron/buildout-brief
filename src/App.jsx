@@ -231,6 +231,7 @@ function SampleForm() {
         const isButtondown = /buttondown\.com/i.test(FREE_SAMPLE_FORM_ENDPOINT);
         const res = await fetch(FREE_SAMPLE_FORM_ENDPOINT, {
           method: 'POST',
+          mode: isButtondown ? 'no-cors' : 'cors',
           headers: isButtondown
             ? { 'Content-Type': 'application/x-www-form-urlencoded' }
             : { 'Content-Type': 'application/json', Accept: 'application/json' },

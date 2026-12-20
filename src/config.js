@@ -11,7 +11,7 @@ export const STRIPE_PAYMENT_LINK = 'https://buy.stripe.com/8x2aEY3T8fDN8hC788es0
 //   Formspree:  'https://formspree.io/f/xxxxxxx'
 //   Buttondown: 'https://buttondown.com/api/emails/embed-subscribe/your-username'
 // Leave empty to show the inline confirmation without sending anywhere.
-export const FREE_SAMPLE_FORM_ENDPOINT = '';
+export const FREE_SAMPLE_FORM_ENDPOINT = 'https://buttondown.com/api/emails/embed-subscribe/scottheron1981';
 
 export const SITE_DOMAIN = 'getbuildoutbrief.com';
 export const CONTACT_EMAIL = 'hello@getbuildoutbrief.com';
