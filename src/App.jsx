@@ -203,7 +203,7 @@ function Hero({ onJoin }) {
           <a className="btn btn-ghost btn-lg" href="#sample">View This Week's Live Sample ↓</a>
         </div>
         <ul className="trust-strip" aria-label="Data trust signals">
-          <li><span className="trust-k">Source</span><span className="trust-v">Official City of Austin Open Data <code>3syk-w9eu</code></span></li>
+          <li><span className="trust-k">Source</span><span className="trust-v">Official City of Austin Open Data</span></li>
           <li><span className="trust-k">Filter</span><span className="trust-v">Filtered Commercial Permits</span></li>
           <li><span className="trust-k">Delivery</span><span className="trust-v">Monday 7 AM CT CSV + Brief</span></li>
         </ul>
@@ -302,7 +302,7 @@ function Sample() {
           <p className="kicker">Live Sample</p>
           <h2>This week's Austin commercial build-outs</h2>
           <p className="section-sub">
-            Real December 2026 permits from the City of Austin Open Data API (<code>3syk-w9eu</code>), filtered to commercial build-outs, change-of-use, and new commercial builds.
+            Real December 2026 permits from the City of Austin Open Data portal, filtered to commercial build-outs, change-of-use, and new commercial builds.
           </p>
         </div>
 
