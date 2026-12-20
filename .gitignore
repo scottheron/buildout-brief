@@ -1,0 +1,9 @@
+node_modules
+dist
+preview-desktop.png
+preview-mobile.png
+*.log
+.DS_Store
+acquisition-plan.md
+austin-prospects-wave1.csv
+outreach-emails.md
