@@ -5,7 +5,7 @@
 // Paste your Stripe Payment Link here (e.g. 'https://buy.stripe.com/xxxxxxxx').
 // While this is left as the placeholder, the founding-membership buttons open a
 // clean reservation modal instead of sending visitors to Stripe.
-export const STRIPE_PAYMENT_LINK = 'STRIPE_PAYMENT_LINK_PLACEHOLDER';
+export const STRIPE_PAYMENT_LINK = 'https://buy.stripe.com/8x2aEY3T8fDN8hC788es000';
 
 // Paste your free-sample signup endpoint here.
 //   Formspree:  'https://formspree.io/f/xxxxxxx'
