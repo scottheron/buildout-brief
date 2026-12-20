@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Served at https://scottheron.github.io/buildout-brief/
+// Served at https://getbuildoutbrief.com/
 export default defineConfig({
-  base: '/buildout-brief/',
+  base: '/',
   plugins: [react()],
 });
