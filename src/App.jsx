@@ -9,58 +9,58 @@ import {
   isStripeConfigured,
 } from './config.js';
 
-// Five real December 2026 City of Austin commercial building permits (dataset 3syk-w9eu),
-// cross-checked against the live Socrata API for valuation, square footage, and contractor.
+// Five real City of Austin commercial building permits from the sample past issue
+// (week of Nov 16-22, 2026), taken directly from public/austin-commercial-permits-sample.csv.
 const SAMPLE_ROWS = [
   {
-    date: 'Dec 18, 2026',
-    iso: '2026-12-18',
-    address: '901 Barton Springs Rd',
-    zip: '78704',
-    scope: 'Interior Remodel & Change of Use',
-    size: '19,787 SF',
-    valuation: '$2,000,000',
-    contractor: 'Structura, Inc.',
+    date: 'Nov 20, 2026',
+    iso: '2026-11-20',
+    address: '504 Industrial Blvd',
+    zip: '78745',
+    scope: 'Change of Use: Warehouse to Indoor Sports & Recreation',
+    size: '3,779 SF',
+    valuation: '$2,300,000',
+    contractor: 'Miars Construction',
   },
   {
-    date: 'Dec 16, 2026',
-    iso: '2026-12-16',
-    address: '8016 Burleson Rd Bldg 1',
-    zip: '78744',
-    scope: 'Industrial Bldg + 2 Spec Offices',
-    size: '27,200 SF',
-    valuation: '$4,700,000',
-    contractor: 'Arco Murray Design Build',
+    date: 'Nov 18, 2026',
+    iso: '2026-11-18',
+    address: '8602 FM 969 Rd Bldg 3',
+    zip: '78724',
+    scope: 'New AutoZone Retail Store',
+    size: '7,381 SF',
+    valuation: '$775,000',
+    contractor: 'Hanna Design Group Inc',
   },
   {
-    date: 'Dec 16, 2026',
-    iso: '2026-12-16',
-    address: '9419 E Parmer Ln',
-    zip: '78653',
-    scope: 'Proposed Tim Hortons Site Build-Out',
-    size: '1,400 SF site',
-    valuation: '$52,500',
-    contractor: 'Citadel Development Services LLC',
+    date: 'Nov 17, 2026',
+    iso: '2026-11-17',
+    address: '10113 Maintainers Dr (ABIA)',
+    zip: '78719',
+    scope: 'New Six-Gate Satellite Concourse',
+    size: '38,224 SF',
+    valuation: '$60,000,000',
+    contractor: 'Hensel Phelps Construction Co.',
   },
   {
-    date: 'Dec 15, 2026',
-    iso: '2026-12-15',
-    address: '2220 E 2nd St',
-    zip: '78702',
-    scope: 'New Commercial Pre-K Building',
-    size: '6,893 SF',
-    valuation: '$1,000,000',
-    contractor: 'Journeyman Construction',
+    date: 'Nov 17, 2026',
+    iso: '2026-11-17',
+    address: '3600 Presidential Blvd (ABIA)',
+    zip: '78719',
+    scope: 'Gate 13 Remodel: Covered Walkway & Bus Loop Canopy',
+    size: '3,371 SF',
+    valuation: '$1,932,661',
+    contractor: 'Hensel Phelps Construction Co.',
   },
   {
-    date: 'Dec 7, 2026',
-    iso: '2026-12-07',
-    address: '1806 W Braker Ln Bldg 1',
-    zip: '78758',
-    scope: 'New Restaurant + Covered Patio',
-    size: '6,746 SF',
-    valuation: '$1,500,000',
-    contractor: 'Siegert Design And Construction',
+    date: 'Nov 17, 2026',
+    iso: '2026-11-17',
+    address: '8868 Research Blvd Svrd SB Bldg B',
+    zip: '78757',
+    scope: 'Commercial TPO Roof Replacement',
+    size: '23,000 SF',
+    valuation: '$228,000',
+    contractor: 'H3 Roofing',
   },
 ];
 
@@ -150,7 +150,7 @@ function Logo() {
 function Nav({ onJoin }) {
   const [open, setOpen] = useState(false);
   const links = [
-    ['#sample', "Live Sample"],
+    ['#sample', 'Sample Past Issue'],
     ['#why', 'Why BuildOut'],
     ['#pricing', 'Pricing'],
     ['#faq', 'FAQ'],
@@ -200,7 +200,7 @@ function Hero({ onJoin }) {
           <button type="button" className="btn btn-primary btn-lg" onClick={onJoin} data-testid="hero-cta">
             Start Founding Membership — $49/mo
           </button>
-          <a className="btn btn-ghost btn-lg" href="#sample">View This Week's Live Sample ↓</a>
+          <a className="btn btn-ghost btn-lg" href="#sample">View Sample Past Issue ↓</a>
         </div>
         <ul className="trust-strip" aria-label="Data trust signals">
           <li><span className="trust-k">Source</span><span className="trust-v">Official City of Austin Open Data</span></li>
@@ -300,22 +300,22 @@ function Sample() {
           ))}
         </div>
         <div className="section-head">
-          <p className="kicker">Live Sample</p>
-          <h2>This week's Austin commercial build-outs</h2>
+          <p className="kicker">Sample Past Issue</p>
+          <h2>Sample Past Issue — <span className="nowrap">Week of Nov 16–22, 2026</span></h2>
           <p className="section-sub">
-            Real December 2026 permits from the City of Austin Open Data portal, filtered to commercial build-outs, change-of-use, and new commercial builds.
+            A full past weekly issue: 40 real Austin commercial permits issued Nov 16–22, 2026, from the City of Austin Open Data portal, filtered to commercial build-outs, change-of-use, and new commercial builds.
           </p>
         </div>
 
         <div className="table-card">
           <div className="table-card-head">
             <div className="table-title">
-              <span className="live-pill"><span className="dot" aria-hidden="true" />Live</span>
-              <span>Week of Dec 7–18, 2026</span>
+              <span className="live-pill"><span className="dot" aria-hidden="true" />Sample Past Issue</span>
+              <span>Week of Nov 16–22, 2026</span>
             </div>
-            <span className="table-meta mono">5 of 50+ permits shown</span>
+            <span className="table-meta mono">5 of 40 permits shown</span>
           </div>
-          <div className="table-scroll" tabIndex={0} role="region" aria-label="Live sample permits table (scroll horizontally on small screens)">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Sample past issue permits table (scroll horizontally on small screens)">
             <table className="sample-table" data-testid="sample-table">
               <thead>
                 <tr>
@@ -351,6 +351,7 @@ function Sample() {
             <a className="btn btn-dark" href={SAMPLE_CSV_URL} download={SAMPLE_CSV_FILENAME} data-testid="download-csv">
               <Icon name="download" size={18} /> Download Free Sample CSV
             </a>
+            <p className="hint sample-coverage" data-testid="sample-coverage">Sample Past Issue · Week of Nov 16–22, 2026 · 40 permits</p>
             <p className="hint mono">{SAMPLE_CSV_FILENAME}</p>
           </div>
           <SampleForm />
@@ -461,7 +462,7 @@ function Footer() {
           <p>Weekly filtered Austin commercial build-out leads for B2B vendors.</p>
         </div>
         <nav className="footer-links" aria-label="Footer">
-          <a href="#sample">Live Sample</a>
+          <a href="#sample">Sample Past Issue</a>
           <a href="#why">Why BuildOut</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
