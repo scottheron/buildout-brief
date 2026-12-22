@@ -135,7 +135,7 @@ function Icon({ name, size = 22 }) {
 
 function Logo() {
   return (
-    <a className="brand" href="#top" aria-label="BuildOut Brief: Austin — home">
+    <a className="brand" href="#top">
       <svg className="brand-mark" width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
         <rect width="64" height="64" rx="14" fill="#0F172A" />
         <path d="M16 48V16h16a8 8 0 0 1 2 15.8A8.5 8.5 0 0 1 33 48z" fill="none" stroke="#10B981" strokeWidth="5" strokeLinejoin="round" />

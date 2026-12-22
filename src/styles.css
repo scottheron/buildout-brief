@@ -5,12 +5,14 @@
   --navy-700: #334155;
   --slate-600: #475569;
   --slate-500: #64748B;
+  --slate-400: #94A3B8;
   --slate-300: #CBD5E1;
   --slate-200: #E2E8F0;
   --slate-100: #F1F5F9;
   --slate-50: #F8FAFC;
   --emerald: #10B981;
-  --emerald-600: #059669;
+  --emerald-600: #047857;
+  --focus: #059669;
   --emerald-50: #ECFDF5;
   --amber: #F59E0B;
   --amber-50: #FFFBEB;
@@ -40,7 +42,9 @@ p { margin: 0; }
 code, .mono { font-family: var(--mono); }
 code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; border-radius: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-:focus-visible { outline: 3px solid rgba(16, 185, 129, 0.55); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* These sit inside overflow-hidden boxes, so draw the outline inside the edge. */
+.faq-q:focus-visible, .table-scroll:focus-visible { outline-offset: -3px; }
 
 .container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 24px; }
 .container-narrow { max-width: 820px; }
@@ -60,7 +64,7 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
 .btn-primary { background: var(--emerald); color: var(--navy-950); box-shadow: 0 8px 20px -10px rgba(16, 185, 129, .8); }
 .btn-primary:hover { background: #34D399; }
 .btn-emerald { background: var(--emerald-600); color: #fff; }
-.btn-emerald:hover { background: var(--emerald); }
+.btn-emerald:hover { background: #065F46; }
 .btn-dark { background: var(--navy-900); color: #fff; }
 .btn-dark:hover { background: var(--navy-800); }
 .btn-ghost { background: rgba(255,255,255,.04); color: #fff; border-color: rgba(255,255,255,.28); }
@@ -164,13 +168,14 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
 .download-box .hint { font-size: 12px; color: var(--slate-500); }
 .download-box .sample-coverage { font-size: 13px; font-weight: 600; color: var(--slate-700); }
 .section h2 .nowrap { white-space: nowrap; }
+@media (max-width: 359px) { .section h2 .nowrap { white-space: normal; } }
 .sample-form-label { display: block; font-weight: 700; font-size: 16px; margin-bottom: 12px; }
 .sample-form-row { display: flex; gap: 10px; }
 .sample-form-row input {
   flex: 1 1 auto; min-width: 0; font: inherit; font-size: 15px; padding: 11px 14px;
   border: 1px solid var(--slate-300); border-radius: 10px; background: #fff; color: var(--navy-900);
 }
-.sample-form-row input:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(16,185,129,.2); }
+.sample-form-row input:focus { border-color: var(--focus); }
 .sample-form-row input[aria-invalid="true"] { border-color: #EF4444; }
 .form-msg { margin-top: 10px; font-size: 13px; color: var(--slate-500); }
 .form-msg.is-error { color: #DC2626; }
@@ -228,7 +233,7 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
 .footer-links a:hover, .footer-meta a:hover { color: #fff; }
 .footer-meta { display: flex; flex-direction: column; gap: 8px; }
 .footer-meta .mono { color: var(--emerald); }
-.footer-meta p { color: var(--slate-500); font-size: 13px; }
+.footer-meta p { color: var(--slate-400); font-size: 13px; }
 
 /* Modal */
 .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(11, 18, 32, .68); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
