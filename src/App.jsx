@@ -21,6 +21,8 @@ const SAMPLE_ROWS = [
     size: '3,779 SF',
     valuation: '$2,300,000',
     contractor: 'Miars Construction',
+    contact: 'Johhny Miars',
+    phone: '(512) 844-5889',
   },
   {
     date: 'Nov 18, 2026',
@@ -31,6 +33,8 @@ const SAMPLE_ROWS = [
     size: '7,381 SF',
     valuation: '$775,000',
     contractor: 'Hanna Design Group Inc',
+    contact: 'Robert Perry',
+    phone: '(847) 719-0372',
   },
   {
     date: 'Nov 17, 2026',
@@ -41,6 +45,8 @@ const SAMPLE_ROWS = [
     size: '38,224 SF',
     valuation: '$60,000,000',
     contractor: 'Hensel Phelps Construction Co.',
+    contact: 'Bradley Winans',
+    phone: '(512) 834-9848',
   },
   {
     date: 'Nov 17, 2026',
@@ -51,6 +57,8 @@ const SAMPLE_ROWS = [
     size: '3,371 SF',
     valuation: '$1,932,661',
     contractor: 'Hensel Phelps Construction Co.',
+    contact: 'Bradley Winans',
+    phone: '(512) 834-9848',
   },
   {
     date: 'Nov 17, 2026',
@@ -61,6 +69,8 @@ const SAMPLE_ROWS = [
     size: '23,000 SF',
     valuation: '$228,000',
     contractor: 'H3 Roofing',
+    contact: 'Heath Talley',
+    phone: '(512) 537-7710',
   },
 ];
 
@@ -73,7 +83,7 @@ const WHY = [
   {
     icon: 'sheet',
     title: 'Ready for your CRM',
-    text: 'Clean CSV with address, ZIP, scope summary, valuation/sq. ft., and general contractor—no messy government spreadsheets.',
+    text: 'Clean CSV with address, ZIP, scope summary, valuation/sq. ft., general contractor, contact name, phone number, and applicant—no messy government spreadsheets.',
   },
   {
     icon: 'bolt',
@@ -323,7 +333,7 @@ function Sample() {
                   <th scope="col">Address &amp; ZIP</th>
                   <th scope="col">Project Type / Scope</th>
                   <th scope="col">Est. Valuation / Size</th>
-                  <th scope="col">Contractor</th>
+                  <th scope="col">Contractor &amp; Contact</th>
                 </tr>
               </thead>
               <tbody>
@@ -338,7 +348,11 @@ function Sample() {
                       <span className="val mono">{r.valuation}</span>
                       <span className="size mono">{r.size}</span>
                     </td>
-                    <td>{r.contractor}</td>
+                    <td>
+                      <span className="addr">{r.contractor}</span>
+                      <span className="size">{r.contact}</span>
+                      <span className="size mono nowrap">{r.phone}</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

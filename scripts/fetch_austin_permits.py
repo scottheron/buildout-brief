@@ -37,7 +37,11 @@ COLUMNS = [
     "sqft",
     "valuation",
     "contractor",
-    "applicant",
+    "contractor_contact",
+    "contractor_phone",
+    "applicant_name",
+    "applicant_org",
+    "applicant_phone",
     "description",
 ]
 
@@ -111,6 +115,16 @@ def clean_company(value):
     return clean_text(value).strip(" -,")
 
 
+def format_phone(value):
+    """Format US phone numbers consistently as (XXX) XXX-XXXX when 10 digits."""
+    digits = re.sub(r"\D", "", value or "")
+    if len(digits) == 11 and digits.startswith("1"):
+        digits = digits[1:]
+    if len(digits) == 10:
+        return f"({digits[:3]}) {digits[3:6]}-{digits[6:]}"
+    return clean_text(value)
+
+
 def to_number(value):
     try:
         return float(str(value).replace(",", "").replace("$", ""))
@@ -159,7 +173,11 @@ def transform(rows, limit=None, dedupe=True):
             "sqft": pick_sqft(row),
             "valuation": pick_valuation(row),
             "contractor": clean_company(row.get("contractor_company_name") or row.get("contractor_full_name")),
-            "applicant": clean_company(row.get("applicant_org") or row.get("applicant_full_name")),
+            "contractor_contact": clean_text(row.get("contractor_full_name")),
+            "contractor_phone": format_phone(row.get("contractor_phone")),
+            "applicant_name": clean_text(row.get("applicant_full_name")),
+            "applicant_org": clean_company(row.get("applicant_org")),
+            "applicant_phone": format_phone(row.get("applicant_phone")),
             "description": clean_text(row.get("description")),
         }
         if not record["address"]:
