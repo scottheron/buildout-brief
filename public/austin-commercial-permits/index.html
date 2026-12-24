@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Austin Commercial Building Permits List &amp; Build-Out Leads | BuildOut Brief</title>
+    <meta name="description" content="How to track City of Austin commercial building permits, tenant finish-outs, and new commercial construction leads with GC contact names and phone numbers—delivered every Monday in an email brief and CSV." />
+    <meta name="theme-color" content="#0F172A" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="BuildOut Brief: Austin" />
+    <meta property="og:title" content="Austin Commercial Building Permits List &amp; Build-Out Leads" />
+    <meta property="og:description" content="Track City of Austin commercial build-outs, remodels, and tenant finish-outs with GC contact names and direct phone numbers—every Monday at 7:00 AM CT." />
+    <meta property="og:url" content="https://getbuildoutbrief.com/austin-commercial-permits/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Austin Commercial Building Permits List &amp; Build-Out Leads" />
+    <meta name="twitter:description" content="Weekly filtered City of Austin commercial build-out permits with GC contacts, phone numbers, square footage, and scope." />
+    <link rel="canonical" href="https://getbuildoutbrief.com/austin-commercial-permits/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Where does Austin commercial building permit data come from?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "All records come from the City of Austin Development Services Department Issued Construction Permits open dataset, filtered strictly to newly issued Commercial Building Permits (BP) covering new construction, remodels, additions, and tenant finish-outs."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What details are included for each Austin commercial permit lead?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Each permit row includes 13 columns: issue date, work class, street address, ZIP code, square footage, valuation, general contractor company, contractor contact name, contractor phone number, applicant name, applicant organization, applicant phone, and full project description."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which B2B trades use Austin commercial permit lists?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sign shops, post-construction cleaning crews, low-voltage and IT cabling installers, commercial painters, flooring contractors, glass and glazing companies, HVAC and mechanical vendors, and security or fire-alarm installers use newly issued build-out permits to reach general contractors 30 to 90 days before a space opens."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much does BuildOut Brief: Austin cost?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Founding Members lock in $49 per month for life (regularly $79/month) with a first-issue 100% money-back guarantee. Every Monday at 7:00 AM CT you receive the full Austin commercial permit brief plus a CRM-ready CSV."
+            }
+          }
+        ]
+      }
+    </script>
+    <style>
+      :root {
+        --navy-950: #0B1220;
+        --navy-900: #0F172A;
+        --navy-800: #1E293B;
+        --slate-600: #475569;
+        --slate-500: #64748B;
+        --slate-200: #E2E8F0;
+        --slate-100: #F1F5F9;
+        --slate-50: #F8FAFC;
+        --emerald: #10B981;
+        --emerald-600: #047857;
+        --focus: #059669;
+        --amber-50: #FFFBEB;
+        --white: #FFFFFF;
+        --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: var(--font);
+        color: var(--navy-900);
+        background: var(--white);
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+      a { color: var(--emerald-600); }
+      .container { width: 100%; max-width: 980px; margin: 0 auto; padding: 0 24px; }
+      .nav {
+        position: sticky; top: 0; z-index: 20;
+        background: rgba(255,255,255,0.92);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--slate-200);
+      }
+      .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--navy-900); font-weight: 700; font-size: 18px; }
+      .brand-badge {
+        font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+        color: #92400E; background: var(--amber-50); border: 1px solid #FDE68A; padding: 2px 8px; border-radius: 999px;
+      }
+      .nav-actions { display: flex; align-items: center; gap: 16px; }
+      .nav-link { text-decoration: none; color: var(--slate-600); font-weight: 500; font-size: 15px; }
+      .nav-link:hover { color: var(--navy-900); }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        font: inherit; font-weight: 600; font-size: 15px;
+        padding: 11px 18px; border-radius: 10px; border: 1px solid transparent;
+        text-decoration: none; cursor: pointer;
+      }
+      .btn-primary { background: var(--emerald); color: var(--navy-950); }
+      .btn-primary:hover { background: #34D399; }
+      .btn-dark { background: var(--navy-900); color: #fff; }
+      .btn-dark:hover { background: var(--navy-800); }
+      .btn-outline { background: transparent; color: #fff; border-color: rgba(255,255,255,0.35); }
+      .btn-outline:hover { background: rgba(255,255,255,0.08); }
+      .hero {
+        background: var(--navy-900); color: #fff;
+        padding: 64px 0 56px;
+      }
+      .eyebrow {
+        display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: .08em;
+        color: #6EE7B7; margin-bottom: 14px;
+      }
+      h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.12; letter-spacing: -0.025em; margin: 0 0 18px; }
+      .hero-sub { font-size: 18px; color: #CBD5E1; max-width: 720px; margin: 0 0 28px; }
+      .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+      section { padding: 52px 0; border-bottom: 1px solid var(--slate-200); }
+      section:last-of-type { border-bottom: 0; }
+      h2 { font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 14px; }
+      h3 { font-size: 18px; line-height: 1.3; margin: 0 0 8px; }
+      p { margin: 0 0 14px; color: var(--slate-600); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin-top: 20px; }
+      .card {
+        background: var(--slate-50); border: 1px solid var(--slate-200);
+        border-radius: 12px; padding: 20px;
+      }
+      .card p { margin-bottom: 0; font-size: 15px; }
+      .table-wrap { overflow-x: auto; border: 1px solid var(--slate-200); border-radius: 12px; margin-top: 18px; }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+      th { background: var(--slate-50); color: var(--navy-900); font-weight: 600; padding: 12px 14px; border-bottom: 1px solid var(--slate-200); white-space: nowrap; }
+      td { padding: 12px 14px; border-bottom: 1px solid var(--slate-200); color: var(--navy-800); vertical-align: top; }
+      tr:last-child td { border-bottom: 0; }
+      .mono { font-family: var(--mono); font-size: 13px; }
+      .faq-item { padding: 18px 0; border-bottom: 1px solid var(--slate-200); }
+      .faq-item:last-child { border-bottom: 0; }
+      .cta-box {
+        background: var(--navy-900); color: #fff; border-radius: 16px;
+        padding: 36px 28px; margin-top: 12px;
+      }
+      .cta-box p { color: #CBD5E1; max-width: 640px; }
+      footer { background: var(--slate-50); border-top: 1px solid var(--slate-200); padding: 32px 0; font-size: 14px; color: var(--slate-600); }
+      .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+      .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+      .footer-links a { text-decoration: none; color: var(--slate-600); font-weight: 500; }
+      .footer-links a:hover { color: var(--navy-900); }
+      @media (max-width: 640px) {
+        .nav-link { display: none; }
+        .hero { padding: 48px 0 40px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="container nav-inner">
+        <a class="brand" href="/">
+          <span>BuildOut Brief</span>
+          <span class="brand-badge">Austin</span>
+        </a>
+        <nav class="nav-actions" aria-label="Primary">
+          <a class="nav-link" href="/#sample">Sample Issue</a>
+          <a class="nav-link" href="/#pricing">Pricing</a>
+          <a class="btn btn-primary" href="https://buy.stripe.com/8x2aEY3T8fDN8hC788es000">Join Founding ($49/mo)</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div class="container">
+          <span class="eyebrow">City of Austin Commercial Permit Guide</span>
+          <h1>Austin Commercial Building Permits List &amp; Build-Out Leads</h1>
+          <p class="hero-sub">
+            Every week, the City of Austin issues dozens of commercial remodel, tenant finish-out, and new construction permits—often 30 to 90 days before a business opens its doors. BuildOut Brief filters the noise and delivers the clean list with general contractor contacts and phone numbers every Monday at 7:00 AM CT.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://buy.stripe.com/8x2aEY3T8fDN8hC788es000">Get This Week's Brief ($49/mo)</a>
+            <a class="btn btn-outline" href="/austin-commercial-permits-sample.csv" download>Download Past Sample CSV (40 Permits)</a>
+          </div>
+        </div>
+      </div>
+
+      <section>
+        <div class="container">
+          <h2>Why Austin Commercial Permits Are the Earliest B2B Buying Signal</h2>
+          <p>
+            By the time a new restaurant, medical clinic, office suite, or retail store announces its grand opening on social media, the sign shop, cabling crew, flooring contractor, and post-construction cleaner have already been hired.
+          </p>
+          <p>
+            Commercial Building Permits (<code>BP</code> permits) issued by the City of Austin Development Services Department show you which properties just got greenlit for construction—along with the square footage, project scope, general contractor company, contact name, and phone number.
+          </p>
+          <div class="grid">
+            <div class="card">
+              <h3>Sign &amp; Graphics Shops</h3>
+              <p>Reach retail and restaurant tenant finish-outs before exterior channel letters, window graphics, and ADA signage go out to bid.</p>
+            </div>
+            <div class="card">
+              <h3>Post-Construction Cleaners</h3>
+              <p>Connect directly with the GC or project estimator on 2,000–20,000+ sq ft office and retail build-outs ahead of final punch-list turnover.</p>
+            </div>
+            <div class="card">
+              <h3>Low-Voltage, IT &amp; Security</h3>
+              <p>Spot office remodels, warehouse conversions, and commercial suites while walls are still open for structured cabling, cameras, and access control.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="container">
+          <h2>What's Inside Every Monday Brief &amp; CSV</h2>
+          <p>
+            Instead of digging through thousands of residential fences, water heaters, and solar permits on Austin's open data portal, you get a clean weekly brief and a 13-column CRM-ready CSV covering only newly issued commercial building permits:
+          </p>
+          <p class="mono">
+            issue_date · work_class · address · zip · sqft · valuation · contractor · contractor_contact · contractor_phone · applicant_name · applicant_org · applicant_phone · description
+          </p>
+
+          <div class="table-wrap" tabindex="0" aria-label="Sample Austin commercial permits from November 16 to 22, 2026">
+            <table>
+              <thead>
+                <tr>
+                  <th>Address &amp; ZIP</th>
+                  <th>Work Class</th>
+                  <th>Sq Ft</th>
+                  <th>Contractor &amp; Contact</th>
+                  <th>Scope Summary</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>823 Congress Ave Unit 700</strong><br /><span class="mono">78701</span></td>
+                  <td>Remodel</td>
+                  <td class="mono">7,985</td>
+                  <td>Arco Murray Design Build<br />Paul Wagner · <span class="mono">(512) 632-5160</span></td>
+                  <td>Interior remodel of existing office space with associated MEP.</td>
+                </tr>
+                <tr>
+                  <td><strong>1611 W 5th St Unit 105</strong><br /><span class="mono">78703</span></td>
+                  <td>Remodel</td>
+                  <td class="mono">5,335</td>
+                  <td>Limitless Construction, LLC<br />Wayne La Mothe · <span class="mono">(832) 551-9464</span></td>
+                  <td>Interior remodel of existing single-story restaurant building for a new restaurant tenant.</td>
+                </tr>
+                <tr>
+                  <td><strong>504 Industrial Blvd</strong><br /><span class="mono">78745</span></td>
+                  <td>Addition &amp; Remodel</td>
+                  <td class="mono">3,779</td>
+                  <td>Miars Construction<br />Johhny Miars · <span class="mono">(512) 844-5889</span></td>
+                  <td>Change of use of metal warehouse to indoor sports &amp; recreation with new mezzanine ($2.3M valuation).</td>
+                </tr>
+                <tr>
+                  <td><strong>7408 Cameron Rd Bldg F</strong><br /><span class="mono">78752</span></td>
+                  <td>Remodel</td>
+                  <td class="mono">1,500</td>
+                  <td>Hit It Big<br />Dominic Yocono · <span class="mono">(772) 410-6576</span></td>
+                  <td>Change of use from Personal Services to Indoor Sports &amp; Recreation (Suites F &amp; G).</td>
+                </tr>
+                <tr>
+                  <td><strong>110 Academy Dr Unit 51</strong><br /><span class="mono">78704</span></td>
+                  <td>Remodel</td>
+                  <td class="mono">1,361</td>
+                  <td>Texas Build and Bloom<br />Jorge Olivares · <span class="mono">(512) 547-0025</span></td>
+                  <td>Rooftop pool installation within existing penthouse terrace with equipment, electrical, and plumbing.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top: 14px; font-size: 14px;">
+            Showing 5 permits from our past sample week (Nov 16–22, 2026). <a href="/austin-commercial-permits-sample.csv" download>Download the full 40-permit sample CSV</a> to inspect every column.
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <div class="container">
+          <h2>Frequently Asked Questions</h2>
+          <div class="faq-item">
+            <h3>Where does the Austin commercial permit data come from?</h3>
+            <p>Every record comes directly from the City of Austin Development Services Department Issued Construction Permits open dataset, filtered to Commercial Building Permits (<code>BP</code>) so you never waste time sorting residential jobs.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Do new paid subscribers get the latest list right away?</h3>
+            <p>Yes. When you join, we automatically email you the most recent Monday full brief and CSV download link within 30 minutes, and every new weekly edition arrives Monday at 7:00 AM CT.</p>
+          </div>
+          <div class="faq-item">
+            <h3>What does Founding Membership include?</h3>
+            <p>Founding Members lock in $49/month for life (regularly $79/month), cancel anytime, and are backed by a 100% first-issue money-back guarantee.</p>
+          </div>
+
+          <div class="cta-box">
+            <h2>Ready to get Austin's newest commercial build-outs every Monday?</h2>
+            <p>Lock in the $49/mo Founding Member rate and get this week's full Austin commercial permit brief + 13-column CSV sent straight to your inbox.</p>
+            <div class="cta-row">
+              <a class="btn btn-primary" href="https://buy.stripe.com/8x2aEY3T8fDN8hC788es000">Become a Founding Member — $49/mo</a>
+              <a class="btn btn-outline" href="/">Back to BuildOut Brief Home</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container footer-inner">
+        <div>© 2026 BuildOut Brief: Austin · 3801 N Capital of Texas Hwy, Ste E240-4229, Austin, TX 78746</div>
+        <div class="footer-links">
+          <a href="/">Home</a>
+          <a href="/#sample">Free Sample</a>
+          <a href="/#pricing">Pricing</a>
+          <a href="mailto:hello@getbuildoutbrief.com">hello@getbuildoutbrief.com</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
