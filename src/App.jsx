@@ -481,6 +481,7 @@ function Footer() {
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
           <a href="/austin-commercial-permits/">Austin Permits Guide</a>
+          <a href="/top-3-build-outs/">Top 3 This Week</a>
         </nav>
         <div className="footer-meta">
           <a className="mono" href={`https://${SITE_DOMAIN}`}>{SITE_DOMAIN}</a>
