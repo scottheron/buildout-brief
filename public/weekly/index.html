@@ -4,16 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Austin Commercial Permits Weekly Archive | BuildOut Brief</title>
-    <meta name="description" content="Austin commercial permits and Austin commercial build-out leads, listed newest first. Past weeks appear 4 weeks after each issue, with permit counts by work class and five featured projects." />
+    <meta name="description" content="Austin commercial permits and Austin commercial build-out leads, listed newest first. Past weeks appear about 2 months (8 weeks) after each issue, with permit counts by work class and five featured projects. The first week is available February 15, 2027." />
     <meta name="theme-color" content="#0F172A" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="BuildOut Brief: Austin" />
     <meta property="og:title" content="Austin Commercial Permits: Weekly Archive" />
-    <meta property="og:description" content="Austin commercial permits and Austin commercial build-out leads, listed newest first. Past weeks appear 4 weeks after each issue, with permit counts by work class and five featured projects." />
+    <meta property="og:description" content="Austin commercial permits and Austin commercial build-out leads, listed newest first. Past weeks appear about 2 months (8 weeks) after each issue, with permit counts by work class and five featured projects. The first week is available February 15, 2027." />
     <meta property="og:url" content="https://getbuildoutbrief.com/weekly/" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Austin Commercial Permits: Weekly Archive" />
-    <meta name="twitter:description" content="Austin commercial permits and Austin commercial build-out leads, listed newest first. Past weeks appear 4 weeks after each issue, with permit counts by work class and five featured projects." />
+    <meta name="twitter:description" content="Austin commercial permits and Austin commercial build-out leads, listed newest first. Past weeks appear about 2 months (8 weeks) after each issue, with permit counts by work class and five featured projects. The first week is available February 15, 2027." />
     <link rel="canonical" href="https://getbuildoutbrief.com/weekly/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -24,7 +24,7 @@
         "@context": "https://schema.org",
         "@type": "Article",
         "headline": "Austin Commercial Permits: Weekly Archive",
-        "description": "Austin commercial permits and Austin commercial build-out leads, listed newest first. Past weeks appear 4 weeks after each issue, with permit counts by work class and five featured projects.",
+        "description": "Austin commercial permits and Austin commercial build-out leads, listed newest first. Past weeks appear about 2 months (8 weeks) after each issue, with permit counts by work class and five featured projects. The first week is available February 15, 2027.",
         "datePublished": "2026-12-31",
         "dateModified": "2026-12-31",
         "author": {
@@ -261,11 +261,31 @@
     </style>
     <style>
       /* Weekly archive spacing and links */
-      .weekly-follow { margin-top: 72px; }
-      .weekly-archive-title a { text-decoration: none; }
-      .weekly-archive-title a:hover { color: var(--emerald-600); text-decoration: underline; }
+      .weekly-follow { margin-top: 72px; padding-top: 48px; border-top: 1px solid var(--slate-200); }
+      #permit-volume .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .weekly-archive-title a { color: var(--navy-900); text-decoration: none; overflow-wrap: anywhere; }
+      .weekly-archive-title a:hover { color: var(--emerald-600); text-decoration: underline; text-underline-offset: 3px; }
       .weekly-archive-actions { display: flex; flex-wrap: wrap; margin-top: 20px; }
-      .weekly-archive-actions .btn { white-space: normal; }
+      .weekly-archive-actions .btn { max-width: 100%; white-space: normal; text-align: center; }
+      #weekly-archive-list:empty { display: none; }
+      .permit-card p.permit-scope:last-child { margin-bottom: 0; }
+      nav.locked-note a { color: #A7F3D0; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+      nav.locked-note a:hover { color: #fff; }
+      .related-links { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 8px; }
+      .locked-note a:focus-visible { outline-offset: 3px; }
+      .footer-links a[aria-current="page"] { color: #fff; font-weight: 600; }
+      .permit-card, .permit-card p, .permit-card h3 { overflow-wrap: anywhere; }
+      @media (max-width: 960px) {
+        #permit-volume .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 640px) {
+        .weekly-follow { margin-top: 48px; padding-top: 36px; }
+        .weekly-archive-actions .btn { width: 100%; }
+        nav.locked-note { padding: 16px 18px; line-height: 1.9; }
+      }
+      @media (max-width: 359px) {
+        #permit-volume .facts { grid-template-columns: 1fr; }
+      }
     </style>
   </head>
   <body>
@@ -303,9 +323,9 @@
         <div class="container hero-inner">
           <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Weekly Archive • Updated Mondays</p>
           <h1>Austin Commercial Permits: Weekly Archive</h1>
-          <p class="lead">Past weeks appear here 4 weeks after each issue. Each weekly report covers qualifying City of Austin commercial permits by work class and highlights five commercial build-out leads.</p>
+          <p class="lead">Past weeks appear here about 2 months (8 weeks) after each issue. The first weekly report will be available on February 15, 2027. Each weekly report covers qualifying City of Austin commercial permits by work class and highlights five commercial build-out leads.</p>
           <ul class="meta-row" aria-label="Archive details">
-            <li><span class="meta-k">Public Release</span><span class="meta-v">4 weeks after each issue</span></li>
+            <li><span class="meta-k">Public Release</span><span class="meta-v">About 2 months (8 weeks) after each issue</span></li>
             <li><span class="meta-k">Archive</span><span class="meta-v">0 weekly reports</span></li>
             <li><span class="meta-k">Source</span><span class="meta-v">City of Austin Open Data</span></li>
           </ul>
@@ -317,12 +337,12 @@
           <div class="section-head">
             <p class="kicker">Past Weeks</p>
             <h2>Weekly Austin Commercial Build-Out Leads, Newest First</h2>
-            <p class="section-sub">Past weeks are published 4 weeks after each Monday issue.</p>
+            <p class="section-sub">Past weeks are published about 2 months (8 weeks) after each Monday issue.</p>
           </div>
           <!-- Empty state: remove when the first week is published -->
           <div class="permit-card" id="weekly-archive-empty">
             <h3>No past weeks are available yet</h3>
-            <p class="permit-scope">Past weeks appear here 4 weeks after each issue. The first weekly report will be available on Monday, January 18, 2027. For the latest Austin commercial permits, Founding Members receive the full brief every Monday.</p>
+            <p class="permit-scope">Past weeks appear here about 2 months (8 weeks) after each issue. The first weekly report will be available on Monday, February 15, 2027. For the latest Austin commercial permits, Founding Members receive the full brief every Monday.</p>
           </div>
           <!-- Archive list: insert newest week first, only on or after its publish date -->
           <div class="cards" id="weekly-archive-list"></div>
@@ -330,7 +350,7 @@
           <!-- Related pages -->
           <nav class="locked-note" aria-label="Related pages">
             <strong>More Austin commercial build-out leads</strong>
-            — <a href="/top-3-build-outs/">Top 3 This Week</a> · <a href="/">BuildOut Brief Home</a> · <a href="/austin-commercial-permits/">Austin Permits Guide</a>
+            <div class="related-links"><a href="/top-3-build-outs/">Top 3 This Week</a><a href="/">BuildOut Brief Home</a><a href="/austin-commercial-permits/">Austin Permits Guide</a></div>
           </nav>
         </div>
       </section>
@@ -346,7 +366,6 @@
             <div class="cta-actions">
               <a class="btn btn-lg btn-primary" href="https://buy.stripe.com/8x2aEY3T8fDN8hC788es000">Start Founding Membership — $49/mo</a>
               <a class="btn btn-lg btn-secondary" href="/#sample">Download Free Sample CSV</a>
-              <a class="btn btn-lg btn-secondary" href="/">BuildOut Brief Home</a>
             </div>
           </div>
         </div>
