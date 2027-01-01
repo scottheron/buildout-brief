@@ -12,7 +12,9 @@ City of Austin feed (Socrata 3syk-w9eu) by issue date + address (+ description).
 
 If a permit has no coordinates in the CSV or the City feed, its street address is
 geocoded with the free U.S. Census Geocoder (no key). If that also fails, the
-permit is dropped and a warning is printed. Geocodes are cached in
+script uses the nearest house number on the same street in the City feed as an
+approximation and logs it. If nothing qualifies, the permit is dropped and a
+warning is printed. Geocodes are cached in
 issues/.geocode-cache.json (untracked; never deployed).
 
 Privacy rules for the public JSON:
@@ -325,6 +327,102 @@ def geocode_address(row, cache, timeout=20):
     return None
 
 
+NEARBY_NUMBER_RANGE = 300
+NEARBY_LIMIT = 200
+DIRECTIONS = {"NORTH": "N", "SOUTH": "S", "EAST": "E", "WEST": "W"}
+
+
+def parse_street_address(address):
+    """Split an address into (house number, base street).
+    "12234 N IH 35 SVRD SB BLDG A" -> (12234, "N IH 35")."""
+    text = norm(address).split(",")[0]
+    m = re.match(r"^(\d+)(?:\s+\d+/\d+)?\s+(.+)$", text)
+    if not m:
+        return None
+    number, street = int(m.group(1)), m.group(2)
+    street = re.split(r"\s+(?:(?:UNIT|STE|SUITE|APT|BLDG|BUILDING|RM|ROOM)\b|#)|\s*#", street)[0]
+    street = re.sub(r"\b(?:SVRD|SERVICE\s+RD|SERVICE\s+ROAD|NB|SB|EB|WB)\b", " ", street)
+    street = re.sub(r"\b(?:IH|I|INTERSTATE(?:\s+(?:HWY|HY|HIGHWAY))?)\s*-?\s*(\d+)\b", r"IH \1", street)
+    words = re.findall(r"[A-Z0-9']+", street)
+    if words and len(words) > 1:
+        words[0] = DIRECTIONS.get(words[0], words[0])
+    street = " ".join(words)
+    return (number, street) if street else None
+
+
+def nearby_city_address(row, cache, timeout=20):
+    """Last resort: coordinates of the nearest house number on the same street
+    from the City feed. Returns (lat, lng) or None."""
+    address = clean_text(row.get("address"))
+    parsed = parse_street_address(address)
+    if not parsed:
+        return None
+    number, street = parsed
+    zip_code = clean_text(row.get("zip"))[:5]
+    key = f"nearest-same-street|{address.upper()}|{zip_code}"
+    cached = cache.get(key)
+    if cached:
+        return cached["coordinates"][0], cached["coordinates"][1]
+
+    digits = str(number)
+    # Start with the leading digits; widen once by dropping one digit.
+    initial = min(3, len(digits)) if len(digits) >= 5 else min(2, len(digits))
+    wider = max(1, initial - 1)
+    street_sql = street.replace("'", "''")
+
+    for length in (initial, wider):
+        prefix = digits[:length]
+        where = (
+            f"original_address1 like '{prefix}%{street_sql}%'"
+            f" AND latitude IS NOT NULL"
+        )
+        params = {
+            "$select": "original_address1,original_zip,latitude,longitude,count(*)",
+            "$group": "original_address1,original_zip,latitude,longitude",
+            "$where": where,
+            "$order": "original_address1 ASC, original_zip ASC, latitude ASC, longitude ASC",
+            "$limit": NEARBY_LIMIT,
+        }
+        req = urllib.request.Request(
+            f"{API_URL}?{urllib.parse.urlencode(params)}",
+            headers={"User-Agent": "BuildOutBrief/1.0 (getbuildoutbrief.com)"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                records = json.load(resp)
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+            print(f"warning: nearest same-street lookup failed ({exc})", file=sys.stderr)
+            return None
+        if not isinstance(records, list):
+            print("warning: nearest same-street lookup returned unexpected data", file=sys.stderr)
+            return None
+
+        best = None
+        for rec in records:
+            candidate = parse_street_address(rec.get("original_address1"))
+            coords = feed_coords(rec)
+            if not candidate or not coords or candidate[1] != street:
+                continue
+            if not all(math.isfinite(c) for c in coords):
+                continue
+            diff = abs(candidate[0] - number)
+            cand_zip = clean_text(rec.get("original_zip"))[:5]
+            same_zip = bool(zip_code and cand_zip and zip_code == cand_zip)
+            if diff > NEARBY_NUMBER_RANGE and not same_zip:
+                continue
+            rank = (diff, 0 if same_zip else 1, cand_zip, coords)
+            if best is None or rank < best[0]:
+                best = (rank, coords, rec)
+        if best:
+            _, coords, rec = best
+            cache[key] = {
+                "coordinates": [coords[0], coords[1]],
+                "matchedAddress": clean_text(rec.get("original_address1")),
+            }
+            return coords
+    return None
+
+
 def valuation_number(raw):
     raw = clean_text(raw)
     n = to_number(raw)
@@ -505,8 +603,9 @@ def build(csv_path, output):
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ValueError) as exc:
         feed_error = str(exc)
 
-    located, dropped, from_csv, from_feed, from_census = [], [], 0, 0, 0
+    located, dropped, from_csv, from_feed, from_census, from_nearby = [], [], 0, 0, 0, 0
     geocache = load_geocache()
+    approximate = set()
     cache_before = json.dumps(geocache, sort_keys=True)
     for row in rows:
         feed_row = match_feed_row(row, feed) if feed else None
@@ -520,19 +619,31 @@ def build(csv_path, output):
         if lat is None or lng is None:
             # Neither the CSV nor the City feed has coordinates: geocode the street
             # address with the free U.S. Census Geocoder (no key needed).
-            coords = geocode_address(row, geocache)
+            near_key = f"nearest-same-street|{clean_text(row.get('address')).upper()}|{clean_text(row.get('zip'))[:5]}"
+            # A cached approximation is reused directly so reruns stay fast.
+            coords = None
+            if near_key not in geocache:
+                coords = geocode_address(row, geocache)
             if coords:
                 lat, lng = coords
                 source = "census"
+            else:
+                coords = nearby_city_address(row, geocache)
+                if coords:
+                    lat, lng = coords
+                    source = "nearby"
         if lat is None or lng is None:
             dropped.append(row)
             print(f"warning: no coordinates for a permit issued {(row.get('issue_date') or '')[:10]} "
-                  f"(CSV, City feed and Census geocoder); dropped from the map", file=sys.stderr)
+                  f"(CSV, City feed, Census geocoder and nearest same-street lookup); dropped from the map", file=sys.stderr)
             continue
         if source == "csv":
             from_csv += 1
         elif source == "feed":
             from_feed += 1
+        elif source == "nearby":
+            from_nearby += 1
+            approximate.add(id(row))
         else:
             from_census += 1
         located.append((row, feed_row, lat, lng))
@@ -544,6 +655,14 @@ def build(csv_path, output):
 
     # Stable order -> stable sequential ids.
     located.sort(key=lambda t: (t[0].get("issue_date") or "", stable_key(t[0], t[1])))
+
+    for i, (row, _, _, _) in enumerate(located, start=1):
+        if id(row) in approximate:
+            key = f"nearest-same-street|{clean_text(row.get('address')).upper()}|{clean_text(row.get('zip'))[:5]}"
+            matched = geocache[key].get("matchedAddress", "")
+            print(f"Approximated p{i:02d} (issued {(row.get('issue_date') or '')[:10]}): "
+                  f"{clean_text(row.get('address'))} -> nearest same-street address {matched} "
+                  f"(City feed; privacy offset applied)", file=sys.stderr)
 
     features, distances = [], []
     for i, (row, feed_row, lat, lng) in enumerate(located, start=1):
@@ -584,6 +703,7 @@ def build(csv_path, output):
         "coordinatesFromCsv": from_csv,
         "coordinatesFromFeed": from_feed,
         "coordinatesFromCensusGeocoder": from_census,
+        "coordinatesFromNearbyCityAddress": from_nearby,
         "offsetMiles": {"min": OFFSET_MIN_MI, "max": OFFSET_MAX_MI},
         "filters": {
             "retail": "Retail & Restaurants: scope mentions restaurant, retail, store, shop, cafe, bar, kitchen, etc.",
@@ -598,7 +718,7 @@ def build(csv_path, output):
     output.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print(f"Source: {csv_path} ({len(rows)} permits, {meta['weekLabel']}, issued {issued_from} to {issued_to})")
-    print(f"Mapped: {len(features)} (coords from CSV: {from_csv}, from city feed: {from_feed}, geocoded with Census: {from_census}); dropped for missing coordinates: {len(dropped)}")
+    print(f"Mapped: {len(features)} (coords from CSV: {from_csv}, from city feed: {from_feed}, geocoded with Census: {from_census}, approximated from nearby City address: {from_nearby}); dropped for missing coordinates: {len(dropped)}")
     print(f"Total sq ft (all {len(rows)} CSV rows): {total_sqft:,}")
     if distances:
         print(f"Offset distance from true location: min {min(distances):.4f} mi, max {max(distances):.4f} mi")

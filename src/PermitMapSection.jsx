@@ -140,7 +140,7 @@ export default function PermitMapSection() {
           <p className="kicker">Weekly Permit Map</p>
           <h2 id="map-heading">This Week's Austin Commercial <span className="nowrap">Build&#8209;Outs</span>, Mapped</h2>
           <p className="section-sub">
-            Qualifying commercial permits from the latest weekly issue, plotted by area. Pins are shifted
+            {unmapped > 0 ? 'Qualifying commercial permits' : 'Every qualifying commercial permit'} from the latest weekly issue, plotted by area. Pins are shifted
             0.1–0.2 miles from the actual site; exact addresses and GC contacts are in the paid edition.
           </p>
         </div>

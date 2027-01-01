@@ -7,12 +7,13 @@
     "issuedFrom": "2026-12-21",
     "issuedTo": "2026-12-23",
     "permitCount": 20,
-    "mappedCount": 19,
-    "droppedNoCoordinates": 1,
+    "mappedCount": 20,
+    "droppedNoCoordinates": 0,
     "totalSqft": 115056,
     "coordinatesFromCsv": 0,
     "coordinatesFromFeed": 16,
     "coordinatesFromCensusGeocoder": 3,
+    "coordinatesFromNearbyCityAddress": 1,
     "offsetMiles": {
       "min": 0.1,
       "max": 0.2
@@ -347,12 +348,34 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
+          -97.6716,
+          30.3944
+        ]
+      },
+      "properties": {
+        "id": "p16",
+        "zip": "78753",
+        "area": "North Austin",
+        "scope": "Interior remodel — manufacturing / industrial space",
+        "sqft": 47482,
+        "valueRange": "Not listed",
+        "issueDate": "2026-12-22",
+        "categories": [
+          "office"
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
           -97.7578,
           30.3532
         ]
       },
       "properties": {
-        "id": "p16",
+        "id": "p17",
         "zip": "78731",
         "area": "Northwest Hills",
         "scope": "Remodel with change of use — restaurant",
@@ -374,7 +397,7 @@
         ]
       },
       "properties": {
-        "id": "p17",
+        "id": "p18",
         "zip": "78701",
         "area": "Downtown",
         "scope": "Shade structure installation",
@@ -394,7 +417,7 @@
         ]
       },
       "properties": {
-        "id": "p18",
+        "id": "p19",
         "zip": "78753",
         "area": "North Austin",
         "scope": "Remodel",
@@ -414,7 +437,7 @@
         ]
       },
       "properties": {
-        "id": "p19",
+        "id": "p20",
         "zip": "78759",
         "area": "Northwest Austin / Great Hills",
         "scope": "Remodel — office suite",
