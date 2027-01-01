@@ -290,12 +290,12 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
 /* Weekly permit map */
 .section-map { background: #fff; padding-bottom: 0; }
 .section-map + .section-sample { padding-top: 72px; }
-/* overflow stays visible so a popup can extend past the bottom of the map on phones. */
-.map-card { background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius); box-shadow: var(--shadow); }
-.map-stats { border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; }
-.map-legend { border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px); }
+.section-map h2 .nowrap { white-space: nowrap; }
+.map-card { background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
 .map-stats { background: #fff; }
 .map-stats .table-title { flex-wrap: wrap; }
+.map-stats-line { row-gap: 6px; }
+.map-stats-line .table-meta { font-size: 13px; }
 .map-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 14px 22px; border-bottom: 1px solid var(--slate-200); background: var(--slate-50); }
 .map-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .map-filter {
@@ -307,16 +307,36 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
 .map-filter.is-active { background: var(--emerald-600); border-color: var(--emerald-600); color: #fff; }
 .map-filter-count { font-size: 12.5px; font-weight: 500; }
 .map-visible { font-size: 12px; color: var(--slate-600); }
-.permit-map-holder { position: relative; z-index: 2; } /* above the legend so popups can extend below the map */
-/* Allow popups to extend past the map edge on short/narrow screens instead of being clipped. */
-.permit-map-canvas { width: 100%; height: 520px; background: var(--slate-100); overflow: visible !important; } /* overrides .maplibregl-map overflow:hidden (loaded later) */
-.permit-map-canvas .maplibregl-popup { z-index: 6; }
+.permit-map-holder { position: relative; }
+/* Clip the basemap (labels included) to the map box. The popup is a child of this
+   container and is positioned inside it, so clipping never cuts the popup. */
+.permit-map-canvas { position: relative; width: 100%; height: 560px; background: var(--slate-100); overflow: hidden; }
 .permit-map-placeholder { display: flex; align-items: center; justify-content: center; color: var(--slate-600); font-size: 13px; text-align: center; padding: 20px; }
-.map-legend { position: relative; z-index: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; padding: 12px 22px; border-top: 1px solid var(--slate-200); font-size: 13px; color: var(--slate-600); }
+.map-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; padding: 12px 22px; border-top: 1px solid var(--slate-200); font-size: 13px; color: var(--slate-600); }
 .map-legend-item { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .map-legend-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--emerald-600); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--slate-300); flex: none; }
 .map-legend-dot.is-big { width: 20px; height: 20px; background: var(--emerald); border-width: 3px; }
 .map-legend-note { flex: 1 1 280px; font-size: 12.5px; }
+
+/* Accessible list of mapped permits */
+.permit-list { border-top: 1px solid var(--slate-200); background: #fff; }
+.permit-list:not([open]) > :not(summary) { display: none; }
+.permit-list-summary { cursor: pointer; padding: 12px 22px; font-weight: 600; font-size: 14.5px; color: var(--emerald-600); list-style-position: inside; }
+.permit-list-summary:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.permit-list-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-top: 1px solid var(--slate-100); }
+.permit-list-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.permit-list-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+@media (min-width: 760px) { .permit-list-table { min-width: 720px; } }
+.permit-list-table th { text-align: left; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--slate-600); background: var(--slate-50); padding: 9px 14px; border-bottom: 1px solid var(--slate-200); white-space: nowrap; }
+.permit-list-table td { padding: 10px 14px; border-bottom: 1px solid var(--slate-100); vertical-align: top; color: var(--navy-800); }
+.permit-list-table tbody tr:last-child td { border-bottom: 0; }
+.permit-list-table .addr { font-weight: 600; color: var(--navy-900); }
+.permit-list-table .zip { color: var(--slate-600); font-size: 12.5px; }
+.permit-list-table .val { color: var(--emerald-600); font-weight: 600; }
+.permit-list-table .nowrap { white-space: nowrap; }
+.permit-list-show { font: inherit; font-size: 13px; font-weight: 600; color: var(--emerald-600); background: var(--emerald-50); border: 1px solid #A7F3D0; border-radius: 8px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+.permit-list-show:hover { background: #D1FAE5; }
+.permit-list-show:disabled { opacity: .55; cursor: not-allowed; }
 
 /* MapLibre controls, tuned to the site */
 .permit-map-canvas .maplibregl-ctrl-group { border-radius: 10px; box-shadow: 0 2px 8px rgba(15, 23, 42, .18); overflow: hidden; }
@@ -324,17 +344,25 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
 .permit-map-canvas .maplibregl-ctrl-group button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .permit-map-canvas .maplibregl-cooperative-gesture-screen { font-family: var(--font); }
 .permit-map-canvas .maplibregl-canvas:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.permit-map-canvas .maplibregl-ctrl-attrib summary:focus-visible, .permit-map-canvas .maplibregl-ctrl-attrib-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 
-/* Permit popup */
-.permit-popup { max-width: min(300px, calc(100vw - 24px)) !important; }
-.permit-popup .maplibregl-popup-content { padding: 16px 16px 14px; border-radius: 12px; border: 1px solid var(--slate-200); box-shadow: 0 16px 36px -16px rgba(15, 23, 42, .45); font-family: var(--font); color: var(--navy-900); }
-.permit-popup .maplibregl-popup-close-button { width: 28px; height: 28px; font-size: 20px; line-height: 26px; color: var(--slate-600); border-radius: 8px; right: 4px; top: 4px; }
-.permit-popup .maplibregl-popup-close-button:hover { background: var(--slate-100); }
-.permit-popup .maplibregl-popup-close-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
-.permit-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #fff; }
-.permit-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #fff; }
-.map-popup { display: flex; flex-direction: column; gap: 8px; }
-.map-popup-area { font-weight: 700; font-size: 15.5px; padding-right: 22px; line-height: 1.3; }
+/* Permit popup: an element inside the map box, positioned by PermitMap.jsx */
+.permit-popup-panel {
+  position: absolute; z-index: 5; left: 0; top: 0;
+  width: 290px; max-width: calc(100% - 16px);
+  background: #fff; border: 1px solid var(--slate-200); border-radius: 12px;
+  box-shadow: 0 16px 36px -16px rgba(15, 23, 42, .45);
+  padding: 14px 14px 12px; overflow-y: auto;
+  font-family: var(--font); color: var(--navy-900);
+}
+.permit-popup-panel[hidden] { display: none; }
+.permit-popup-close { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; font-size: 20px; line-height: 26px; color: var(--slate-600); background: transparent; border: 0; border-radius: 8px; cursor: pointer; }
+.permit-popup-close:hover { background: var(--slate-100); }
+.permit-popup-close:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
+.map-popup { display: flex; flex-direction: column; gap: 7px; }
+.map-popup-area { font-weight: 700; font-size: 15.5px; padding-right: 22px; line-height: 1.3; letter-spacing: -0.01em; }
+.map-popup-area:focus { outline: none; }
+.map-popup-area:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .map-popup-zip { font-weight: 500; color: var(--slate-600); font-size: 13px; }
 .map-popup-scope { font-size: 13.5px; color: var(--navy-800); line-height: 1.45; }
 .map-popup-facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 2px 0 0; font-size: 13px; }
@@ -345,13 +373,27 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
 .map-popup-lock-value { white-space: nowrap; }
 .map-popup-cta { margin-top: 2px; width: 100%; font-size: 13.5px; padding: 9px 12px; white-space: normal; text-align: center; }
 
+/* Phones: each permit becomes a compact stacked card instead of a wide table. */
+@media (max-width: 759px) {
+  .permit-list-scroll { overflow-x: visible; }
+  .permit-list-table, .permit-list-table tbody, .permit-list-table tr, .permit-list-table td { display: block; width: 100%; }
+  .permit-list-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .permit-list-table tr { padding: 10px 16px; border-bottom: 1px solid var(--slate-100); }
+  .permit-list-table tbody tr:last-child { border-bottom: 0; }
+  .permit-list-table td { padding: 2px 0; border-bottom: 0; }
+  .permit-list-table td:nth-child(3), .permit-list-table td:nth-child(4), .permit-list-table td:nth-child(5) { display: inline-block; width: auto; margin-right: 12px; font-size: 12.5px; color: var(--slate-600); }
+  .permit-list-table td:nth-child(4).val { color: var(--emerald-600); }
+  .permit-list-table td:last-child { margin-top: 6px; }
+}
 @media (max-width: 640px) {
   .section-map + .section-sample { padding-top: 52px; }
-  .permit-map-canvas { height: 420px; }
+  .permit-map-canvas { height: 520px; }
   .map-toolbar { padding: 12px 16px; }
-  .map-stats, .map-legend { padding-left: 16px; padding-right: 16px; }
+  .map-stats, .map-legend, .permit-list-summary { padding-left: 16px; padding-right: 16px; }
   .map-filter { font-size: 13px; padding: 6px 12px; }
+  .permit-popup-panel { width: 270px; padding: 12px 12px 10px; }
 }
 @media (max-width: 359px) {
-  .permit-map-canvas { height: 380px; }
+  .permit-map-canvas { height: 500px; }
+  .permit-popup-panel { width: 250px; }
 }

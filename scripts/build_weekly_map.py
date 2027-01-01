@@ -10,11 +10,19 @@ Coordinates come from the CSV's own latitude/longitude columns when present
 columns, or rows where they are blank, the script looks the permit up in the
 City of Austin feed (Socrata 3syk-w9eu) by issue date + address (+ description).
 
+If a permit has no coordinates in the CSV or the City feed, its street address is
+geocoded with the free U.S. Census Geocoder (no key). If that also fails, the
+permit is dropped and a warning is printed. Geocodes are cached in
+issues/.geocode-cache.json (untracked; never deployed).
+
 Privacy rules for the public JSON:
   * No street addresses, contractor / GC names, contact or applicant names,
     phone numbers, emails, or permit numbers.
   * Only these feature properties: id, zip, area, scope, sqft, valueRange,
     issueDate, categories.
+  * Scope is a generic description built from work class + keyword rules
+    (see make_scope); site, tenant, school and facility names and suite/unit
+    numbers are never copied from the permit description.
   * EVERY pin is moved 0.1-0.2 miles in a random direction. The direction and
     distance come from a SHA-256 hash of the permit's stable identity, so
     rebuilding the same CSV gives exactly the same pins.
@@ -237,6 +245,86 @@ def match_feed_row(csv_row, feed):
     return hits[0] if hits else None
 
 
+CENSUS_URL = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
+# Cache lives in issues/ (untracked, never deployed). Delete it to force fresh lookups.
+GEOCACHE_PATH = ISSUES_DIR / ".geocode-cache.json"
+UNIT_RE = re.compile(
+    r"\s+(?:(?:UNIT|STE|SUITE|APT|BLDG|BUILDING|RM|ROOM|FL|FLR|FLOOR)\b\.?\s*\#?\s*[A-Z0-9-]*|\#\s*[A-Z0-9-]+)\s*$",
+    re.IGNORECASE,
+)
+SERVICE_ROAD_RE = re.compile(r"\s+(?:SVRD|SERVICE\s+RD)\b(?:\s+(?:NB|SB|EB|WB))?\s*$", re.IGNORECASE)
+DIRECTION_RE = re.compile(r"\s+(?:NB|SB|EB|WB)\s*$", re.IGNORECASE)
+
+
+def load_geocache():
+    try:
+        return json.loads(GEOCACHE_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_geocache(cache):
+    try:
+        GEOCACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        GEOCACHE_PATH.write_text(json.dumps(cache, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    except OSError as exc:
+        print(f"warning: could not write geocode cache {GEOCACHE_PATH}: {exc}", file=sys.stderr)
+
+
+def address_variants(address):
+    """Full address first, then progressively stripped: unit/suite/building, service road, direction."""
+    variants = []
+    current = clean_text(address).upper()
+    variants.append(current)
+    for rx in (UNIT_RE, UNIT_RE, SERVICE_ROAD_RE, DIRECTION_RE):
+        stripped = rx.sub("", current).strip(" ,")
+        if stripped and stripped != current:
+            current = stripped
+            if current not in variants:
+                variants.append(current)
+    return variants
+
+
+def census_lookup(one_line, timeout=20):
+    params = {"address": one_line, "benchmark": "Public_AR_Current", "format": "json"}
+    url = f"{CENSUS_URL}?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(url, headers={"User-Agent": "BuildOutBrief/1.0 (getbuildoutbrief.com)"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.load(resp)
+    matches = (data.get("result") or {}).get("addressMatches") or []
+    if not matches:
+        return None
+    c = matches[0].get("coordinates") or {}
+    lat, lng = to_number(c.get("y")), to_number(c.get("x"))
+    if lat is None or lng is None:
+        return None
+    return lat, lng
+
+
+def geocode_address(row, cache, timeout=20):
+    """Geocode a permit street address with the U.S. Census Geocoder.
+    Returns (lat, lng) or None. Successful results are cached by address."""
+    address = clean_text(row.get("address"))
+    if not address:
+        return None
+    zip_code = clean_text(row.get("zip"))[:5]
+    key = f"{address.upper()}|{zip_code}"
+    if key in cache:
+        lat, lng = cache[key]
+        return lat, lng
+    for variant in address_variants(address):
+        one_line = f"{variant}, Austin, TX" + (f" {zip_code}" if zip_code else "")
+        try:
+            coords = census_lookup(one_line, timeout=timeout)
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+            print(f"warning: Census geocoder request failed for one address ({exc})", file=sys.stderr)
+            return None
+        if coords:
+            cache[key] = [coords[0], coords[1]]
+            return coords
+    return None
+
+
 def valuation_number(raw):
     raw = clean_text(raw)
     n = to_number(raw)
@@ -258,26 +346,83 @@ def value_range(raw):
     return "Under $250K"
 
 
+# Generic, non-identifying scope text.
+#
+# Permit descriptions often name the school, tenant, facility, building or suite,
+# which would identify the site even though the pin is offset. Instead of
+# publishing the description, the public scope is assembled only from a fixed
+# vocabulary: the work class, the type of work detected by keyword, and the type
+# of facility/use detected by keyword. No free text from the description is
+# copied, so business, school and facility names, suite/unit/building numbers
+# and addresses cannot leak into the public JSON.
+WORK_KEYWORDS = [
+    # (label, regex) -- first match wins, so the more specific kinds come first.
+    ("Fire damage restoration", r"fire (damage|remediation)|restoration after"),
+    ("Tenant finish-out", r"finish[\s-]?out|tenant improvement|tenant build[\s-]?out"),
+    ("Shade structure installation", r"shade structure|hip roof structure|canopy"),
+    ("Cell tower equipment upgrade", r"cell (tower|site)|tower equipment|antenna"),
+    ("Demising / landlord turnover", r"demis(e|ing)|give back .* landlord|landlord turnover"),
+    ("Exterior wall / facade work", r"exterior (wall|facade|demo)|facade|cladding"),
+    ("Portable / modular building", r"portable|modular building"),
+    ("Change of use", r"(?<!no )change of use|change[\s-]of[\s-]occupancy"),
+]
+FACILITY_KEYWORDS = [
+    ("school facility", r"\b(school|elementary|middle school|high school|college|university|classroom|campus|academy|isd)\b"),
+    ("wastewater / utility facility", r"\b(wwtp|wastewater|water treatment|utility|substation|pump station|disinfection)\b"),
+    ("restaurant", r"\b(restaurants?|cafe|caf\u00e9|coffee|bakery|bar & kitchen|kitchen)\b"),
+    ("retail space", r"\b(retail|stores?|shops?|mercantile|book ?store|confectionery|grocery)\b"),
+    ("medical / care facility", r"\b(clinic|medical|dental|hospital|care center|urgent care)\b"),
+    ("fitness / recreation space", r"\b(fitness|gym|pilates|dance|recreation|screening)\b"),
+    ("lab space", r"\b(labs?|laboratory|laboratories|rf chambers?)\b"),
+    ("manufacturing / industrial space", r"\b(manufacturing|industrial|warehouse|racking|distribution|mezzanine)\b"),
+    ("office suite", r"\b(offices?|suites?|admin|administrative|breakroom|break room)\b"),
+    ("cell tower", r"\b(cell (tower|site)|tower equipment)\b"),
+    ("multifamily building", r"\b(apartments?|multifamily|multi-family|condos?)\b"),
+    ("hotel", r"\b(hotel|motel)\b"),
+    ("worship / assembly space", r"\b(church|worship|assembly)\b"),
+]
+
+
+def work_class_label(row):
+    wc = clean_text(row.get("work_class"))
+    return {
+        "Remodel": "Remodel",
+        "New": "New construction",
+        "Shell": "Shell building",
+        "Addition": "Addition",
+        "Addition and Remodel": "Addition and remodel",
+    }.get(wc, wc or "Commercial permit")
+
+
 def make_scope(row):
-    """Short public scope text: the description with permit numbers, phone
-    numbers, emails and street addresses removed, trimmed to a sentence."""
+    """Generic public scope, e.g. "Tenant finish-out \u2014 retail space" or
+    "Remodel \u2014 school facility". Built only from the fixed vocabulary above."""
     desc = clean_text(NOTE_RE.sub(" ", row.get("description") or ""))
-    desc = re.sub(r"^ePlan:\s*[^-]*?-\s*", "", desc, flags=re.IGNORECASE)
-    desc = PERMIT_NO_RE.sub("", desc)
-    desc = PHONE_RE.sub("", desc)
-    desc = EMAIL_RE.sub("", desc)
-    desc = ADDRESS_RE.sub("", desc)
-    desc = re.sub(r"\s+", " ", desc).strip(" -;,.")
-    if not desc:
-        desc = f"{clean_text(row.get('work_class')) or 'Commercial'} permit"
-    if len(desc) > SCOPE_MAX_CHARS:
-        cut = desc[:SCOPE_MAX_CHARS]
-        sentence = re.search(r"^(.+?[.!?])\s", cut)
-        if sentence and len(sentence.group(1)) >= 40:
-            desc = sentence.group(1)
-        else:
-            desc = cut.rsplit(" ", 1)[0].rstrip(" -;,.") + "…"
-    return desc[0].upper() + desc[1:]
+    work = None
+    for label, pattern in WORK_KEYWORDS:
+        if re.search(pattern, desc, re.IGNORECASE):
+            work = label
+            break
+    facility = None
+    # "change of use from retail to restaurant": describe the resulting use.
+    m = re.search(r"change of use from [^.;]*? to ([^.;]*)", desc, re.IGNORECASE)
+    search_texts = [m.group(1), desc] if m else [desc]
+    for text in search_texts:
+        for label, pattern in FACILITY_KEYWORDS:
+            if re.search(pattern, text, re.IGNORECASE):
+                facility = label
+                break
+        if facility:
+            break
+    if work is None:
+        work = work_class_label(row)
+        if re.search(r"\binterior\b", desc, re.IGNORECASE) and work == "Remodel":
+            work = "Interior remodel"
+        elif re.search(r"\bexterior\b", desc, re.IGNORECASE) and work == "Remodel" and not re.search(r"\binterior\b", desc, re.IGNORECASE):
+            work = "Exterior remodel"
+    if work == "Change of use" and (row.get("work_class") or "").strip() == "Remodel":
+        work = "Remodel with change of use"
+    return f"{work} \u2014 {facility}" if facility else work
 
 
 def categories_for(row, scope):
@@ -360,7 +505,9 @@ def build(csv_path, output):
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ValueError) as exc:
         feed_error = str(exc)
 
-    located, dropped, from_csv, from_feed = [], [], 0, 0
+    located, dropped, from_csv, from_feed, from_census = [], [], 0, 0, 0
+    geocache = load_geocache()
+    cache_before = json.dumps(geocache, sort_keys=True)
     for row in rows:
         feed_row = match_feed_row(row, feed) if feed else None
         lat, lng = to_number(row.get("latitude")), to_number(row.get("longitude"))
@@ -371,16 +518,29 @@ def build(csv_path, output):
                 lat, lng = coords
                 source = "feed"
         if lat is None or lng is None:
+            # Neither the CSV nor the City feed has coordinates: geocode the street
+            # address with the free U.S. Census Geocoder (no key needed).
+            coords = geocode_address(row, geocache)
+            if coords:
+                lat, lng = coords
+                source = "census"
+        if lat is None or lng is None:
             dropped.append(row)
+            print(f"warning: no coordinates for a permit issued {(row.get('issue_date') or '')[:10]} "
+                  f"(CSV, City feed and Census geocoder); dropped from the map", file=sys.stderr)
             continue
         if source == "csv":
             from_csv += 1
-        else:
+        elif source == "feed":
             from_feed += 1
+        else:
+            from_census += 1
         located.append((row, feed_row, lat, lng))
 
-    if dropped and feed_error:
-        print(f"warning: city feed lookup failed ({feed_error}); rows without CSV coordinates were dropped", file=sys.stderr)
+    if json.dumps(geocache, sort_keys=True) != cache_before:
+        save_geocache(geocache)
+    if feed_error:
+        print(f"warning: city feed lookup failed ({feed_error})", file=sys.stderr)
 
     # Stable order -> stable sequential ids.
     located.sort(key=lambda t: (t[0].get("issue_date") or "", stable_key(t[0], t[1])))
@@ -423,6 +583,7 @@ def build(csv_path, output):
         "totalSqft": total_sqft,
         "coordinatesFromCsv": from_csv,
         "coordinatesFromFeed": from_feed,
+        "coordinatesFromCensusGeocoder": from_census,
         "offsetMiles": {"min": OFFSET_MIN_MI, "max": OFFSET_MAX_MI},
         "filters": {
             "retail": "Retail & Restaurants: scope mentions restaurant, retail, store, shop, cafe, bar, kitchen, etc.",
@@ -437,7 +598,7 @@ def build(csv_path, output):
     output.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print(f"Source: {csv_path} ({len(rows)} permits, {meta['weekLabel']}, issued {issued_from} to {issued_to})")
-    print(f"Mapped: {len(features)} (coords from CSV: {from_csv}, from city feed: {from_feed}); dropped for missing coordinates: {len(dropped)}")
+    print(f"Mapped: {len(features)} (coords from CSV: {from_csv}, from city feed: {from_feed}, geocoded with Census: {from_census}); dropped for missing coordinates: {len(dropped)}")
     print(f"Total sq ft (all {len(rows)} CSV rows): {total_sqft:,}")
     if distances:
         print(f"Offset distance from true location: min {min(distances):.4f} mi, max {max(distances):.4f} mi")

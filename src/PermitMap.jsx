@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Map as MapLibreMap, NavigationControl, Popup, LngLatBounds, setWorkerUrl } from 'maplibre-gl';
+import { Map as MapLibreMap, NavigationControl, LngLatBounds, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 loads its worker from a separate file next to its module, which a
 // bundled build doesn't emit. Bundle the worker ourselves and point MapLibre at it.
@@ -12,27 +12,16 @@ setWorkerUrl(workerUrl);
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 const SOURCE_ID = 'weekly-permits';
 const PIN_LAYER = 'permit-pins';
-const PIN_HIT_LAYER = 'permit-pins-hit';
 // Site valuation green (--emerald-600 #047857); $1M+ jobs are bigger and use the brighter --emerald #10B981.
 const PIN_GREEN = '#047857';
 const PIN_GREEN_BRIGHT = '#10B981';
+// Click tolerance around the pointer, in px. Among pins within reach, the one
+// closest to the pointer wins, so neighbouring pins don't steal the click.
+const HIT_RADIUS_MOUSE = 10;
+const HIT_RADIUS_TOUCH = 18;
+const LOAD_TIMEOUT_MS = 8000;
 
-// Keep the popup fully on screen on narrow phones: if it spills past a viewport
-// edge, nudge the popup (not the map) back inside with a CSS offset.
-function keepPopupOnScreen(popup) {
-  const node = popup.getElement();
-  if (!node) return;
-  node.style.translate = '0px 0px';
-  const rect = node.getBoundingClientRect();
-  const pad = 8;
-  const vw = document.documentElement.clientWidth;
-  let dx = 0;
-  if (rect.right > vw - pad) dx = vw - pad - rect.right;
-  if (rect.left + dx < pad) dx = pad - rect.left;
-  if (dx) node.style.translate = Math.round(dx) + 'px 0px';
-}
-
-function formatDate(iso) {
+export function formatDate(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
   if (!m) return iso || '';
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -49,7 +38,9 @@ function el(tag, className, text) {
 // Popup built from DOM nodes with textContent, so permit text is never parsed as HTML.
 function buildPopup(props, permitCount) {
   const root = el('div', 'map-popup');
-  const head = el('p', 'map-popup-area');
+  const head = el('h3', 'map-popup-area');
+  head.id = 'map-popup-title-' + props.id;
+  head.tabIndex = -1;
   head.append(el('span', 'map-popup-area-name', props.area || 'Austin area'));
   if (props.zip) head.append(el('span', 'map-popup-zip mono', ' (' + props.zip + ')'));
   root.append(head);
@@ -77,18 +68,25 @@ function buildPopup(props, permitCount) {
   return root;
 }
 
-export default function PermitMap({ data, filter, onReady, onError }) {
+export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
-  const popupRef = useRef(null);
   const loadedRef = useRef(false);
   const filterRef = useRef(filter);
+  const openPinRef = useRef(null);
   filterRef.current = filter;
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
     let map;
+    let disposed = false;
+    let failed = false;
+    const fail = (reason) => {
+      if (disposed || failed || loadedRef.current) return;
+      failed = true;
+      if (onError) onError(reason);
+    };
     try {
       map = new MapLibreMap({
         container,
@@ -106,34 +104,173 @@ export default function PermitMap({ data, filter, onReady, onError }) {
     mapRef.current = map;
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
 
+    // Keep the compact attribution collapsed so it never covers pins on phones.
+    const collapseAttribution = () => {
+      const attrib = container.querySelector('.maplibregl-ctrl-attrib');
+      if (!attrib) return;
+      attrib.classList.remove('maplibregl-compact-show');
+      attrib.removeAttribute('open');
+      const summary = attrib.querySelector('summary');
+      if (summary && !summary.getAttribute('aria-label')) summary.setAttribute('aria-label', 'Map attribution');
+    };
+    collapseAttribution();
+
     const features = data.features || [];
+    const byId = new Map(features.map((f) => [f.properties.id, f]));
     const bounds = new LngLatBounds();
     features.forEach((f) => bounds.extend(f.geometry.coordinates));
 
     const fit = () => {
       if (features.length === 0) return;
       const narrow = container.clientWidth < 520;
-      map.fitBounds(bounds, { padding: narrow ? 36 : 56, maxZoom: 12.5, duration: 0 });
+      const side = narrow ? 36 : 56;
+      // Extra bottom padding keeps the southernmost pins clear of the attribution control.
+      map.fitBounds(bounds, { padding: { top: side, left: side, right: side, bottom: side + 28 }, maxZoom: 12.5, duration: 0 });
     };
     fit();
 
+    // ---- Popup (a plain element inside the map box, so it is always fully visible) ----
+    const popup = el('div', 'permit-popup-panel');
+    popup.hidden = true;
+    popup.setAttribute('role', 'dialog');
+    popup.setAttribute('aria-modal', 'false');
+    container.appendChild(popup);
+    let popupPinId = null;
+    let popupTrigger = null;
+
+    const visibleFeatures = () => {
+      if (!loadedRef.current) return [];
+      const seen = new Set();
+      return map.queryRenderedFeatures({ layers: [PIN_LAYER] }).filter((f) => {
+        const id = f.properties.id;
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      });
+    };
+
+    const positionPopup = () => {
+      if (popup.hidden || !popupPinId) return;
+      const feature = byId.get(popupPinId);
+      if (!feature) return;
+      const W = container.clientWidth;
+      const H = container.clientHeight;
+      const margin = 8;
+      popup.style.maxWidth = Math.max(160, W - margin * 2) + 'px';
+      popup.style.maxHeight = Math.max(120, H - margin * 2) + 'px';
+      const pw = popup.offsetWidth;
+      const ph = popup.offsetHeight;
+      const pt = map.project(feature.geometry.coordinates);
+      const clampX = (x) => Math.min(Math.max(x, margin), Math.max(margin, W - pw - margin));
+      const clampY = (y) => Math.min(Math.max(y, margin), Math.max(margin, H - ph - margin));
+      const gap = 14;
+      let left;
+      let top;
+      if (pt.y - gap - ph >= margin) {
+        // above the pin
+        left = pt.x - pw / 2;
+        top = pt.y - gap - ph;
+      } else if (pt.y + gap + ph <= H - margin) {
+        // below the pin
+        left = pt.x - pw / 2;
+        top = pt.y + gap;
+      } else if (pt.x + gap + pw <= W - margin) {
+        // right of the pin
+        left = pt.x + gap;
+        top = pt.y - ph / 2;
+      } else if (pt.x - gap - pw >= margin) {
+        // left of the pin
+        left = pt.x - gap - pw;
+        top = pt.y - ph / 2;
+      } else {
+        // Map too small to avoid the pin: pin to the top or bottom edge farther from it.
+        left = pt.x - pw / 2;
+        top = pt.y > H / 2 ? margin : H - ph - margin;
+      }
+      popup.style.left = Math.round(clampX(left)) + 'px';
+      popup.style.top = Math.round(clampY(top)) + 'px';
+    };
+
+    const closePopup = (restoreFocus) => {
+      if (popup.hidden) return;
+      popup.hidden = true;
+      popup.replaceChildren();
+      popupPinId = null;
+      const trigger = popupTrigger;
+      popupTrigger = null;
+      if (restoreFocus) {
+        const target = trigger && document.contains(trigger) ? trigger : map.getCanvas();
+        try { target.focus({ preventScroll: true }); } catch { /* ignore */ }
+      }
+    };
+
+    const openPin = (id, trigger, { fly = false } = {}) => {
+      const feature = byId.get(id);
+      if (!feature || !loadedRef.current) return;
+      popupTrigger = trigger || null;
+      popupPinId = id;
+      popup.replaceChildren();
+      const close = el('button', 'permit-popup-close', '×');
+      close.type = 'button';
+      close.setAttribute('aria-label', 'Close permit details');
+      close.addEventListener('click', () => closePopup(true));
+      const content = buildPopup(feature.properties, data.meta.permitCount);
+      popup.append(close, content);
+      popup.setAttribute('aria-labelledby', content.querySelector('.map-popup-area').id);
+      popup.hidden = false;
+      const coords = feature.geometry.coordinates;
+      if (fly) {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        map.easeTo({ center: coords, duration: reduced ? 0 : 500 });
+      }
+      positionPopup();
+      const heading = popup.querySelector('.map-popup-area');
+      if (heading) heading.focus({ preventScroll: true });
+      // Make sure the popup is on screen on short phones.
+      const rect = popup.getBoundingClientRect();
+      if (rect.top < 72 || rect.bottom > window.innerHeight - 8) {
+        popup.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+        positionPopup();
+      }
+    };
+    openPinRef.current = openPin;
+
+    const onPopupKey = (e) => {
+      if (e.key === 'Escape' && !popup.hidden) {
+        e.stopPropagation();
+        closePopup(true);
+      }
+    };
+    popup.addEventListener('keydown', onPopupKey);
+    const onDocKey = (e) => {
+      if (e.key === 'Escape' && !popup.hidden) closePopup(true);
+    };
+    document.addEventListener('keydown', onDocKey);
+
+    map.on('move', positionPopup);
+    map.on('resize', positionPopup);
+
+    // If the style never loads (style host down), show the fallback.
+    const loadTimer = setTimeout(() => fail('timeout'), LOAD_TIMEOUT_MS);
+
     map.on('error', (e) => {
-      // Tile/style errors shouldn't crash the page; report for diagnostics.
-      if (e && e.error && typeof console !== 'undefined') console.warn('Permit map:', e.error.message || e.error);
+      const msg = (e && e.error && (e.error.message || String(e.error))) || '';
+      if (typeof console !== 'undefined') console.warn('Permit map:', msg);
+      // Style failed to load: no pins can be drawn.
+      if (!loadedRef.current && (!map.getStyle || !map.isStyleLoaded()) && /style|Failed to fetch|AJAXError|40\d|50\d/i.test(msg)) {
+        // Give the style a moment; the timeout is the backstop, but fail fast on a clear style error.
+        if (/style/i.test(msg) || !e.sourceId) fail(msg);
+      }
     });
 
     map.on('load', () => {
+      if (disposed) return;
+      clearTimeout(loadTimer);
+      collapseAttribution();
       map.addSource(SOURCE_ID, {
         type: 'geojson',
         data: { type: 'FeatureCollection', features },
         promoteId: 'id',
-      });
-      // Invisible larger circle widens the tap target on touch screens.
-      map.addLayer({
-        id: PIN_HIT_LAYER,
-        type: 'circle',
-        source: SOURCE_ID,
-        paint: { 'circle-radius': 16, 'circle-color': '#000', 'circle-opacity': 0 },
       });
       map.addLayer({
         id: PIN_LAYER,
@@ -148,45 +285,103 @@ export default function PermitMap({ data, filter, onReady, onError }) {
         },
       });
       const current = FILTERS.find((f) => f.key === filterRef.current);
-      if (current && current.expr) {
-        map.setFilter(PIN_LAYER, current.expr);
-        map.setFilter(PIN_HIT_LAYER, current.expr);
-      }
+      if (current && current.expr) map.setFilter(PIN_LAYER, current.expr);
       loadedRef.current = true;
 
-      const openPopup = (e) => {
-        const feature = e.features && e.features[0];
-        if (!feature) return;
-        if (popupRef.current) popupRef.current.remove();
-        const popup = new Popup({ closeButton: true, maxWidth: '300px', offset: 12, className: 'permit-popup' })
-          .setLngLat(feature.geometry.coordinates.slice())
-          .setDOMContent(buildPopup(feature.properties, data.meta.permitCount))
-          .addTo(map);
-        keepPopupOnScreen(popup);
-        popupRef.current = popup;
-      };
-      map.on('click', PIN_HIT_LAYER, openPopup);
-      map.on('mouseenter', PIN_HIT_LAYER, () => { map.getCanvas().style.cursor = 'pointer'; });
-      map.on('mouseleave', PIN_HIT_LAYER, () => { map.getCanvas().style.cursor = ''; });
+      const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      map.on('click', (e) => {
+        const reach = coarse || (e.originalEvent && e.originalEvent.pointerType === 'touch') ? HIT_RADIUS_TOUCH : HIT_RADIUS_MOUSE;
+        const candidates = visibleFeatures();
+        let best = null;
+        let bestDist = Infinity;
+        for (const f of candidates) {
+          const p = map.project(f.geometry.coordinates);
+          const d = Math.hypot(p.x - e.point.x, p.y - e.point.y);
+          if (d <= reach && d < bestDist) { best = f; bestDist = d; }
+        }
+        if (!best) {
+          // Click on empty map closes an open popup.
+          closePopup(false);
+          return;
+        }
+        openPin(best.properties.id, map.getCanvas());
+      });
+      map.on('mousemove', (e) => {
+        const reach = HIT_RADIUS_MOUSE;
+        const near = visibleFeatures().some((f) => {
+          const p = map.project(f.geometry.coordinates);
+          return Math.hypot(p.x - e.point.x, p.y - e.point.y) <= reach + 2;
+        });
+        map.getCanvas().style.cursor = near ? 'pointer' : '';
+      });
+
+      // Keyboard: Enter/Space opens the pin nearest the map centre; arrows cycle pins.
+      let kbIndex = -1;
+      const canvas = map.getCanvas();
+      canvas.addEventListener('keydown', (e) => {
+        const pins = visibleFeatures().slice().sort((a, b) => String(a.properties.id).localeCompare(String(b.properties.id)));
+        if (!pins.length) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (kbIndex < 0 || kbIndex >= pins.length) {
+            const c = map.project(map.getCenter());
+            let best = 0;
+            let bd = Infinity;
+            pins.forEach((f, i) => {
+              const p = map.project(f.geometry.coordinates);
+              const d = Math.hypot(p.x - c.x, p.y - c.y);
+              if (d < bd) { bd = d; best = i; }
+            });
+            kbIndex = best;
+          }
+          openPin(pins[kbIndex].properties.id, canvas);
+        } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          if (popup.hidden) return;
+          e.preventDefault();
+          const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+          kbIndex = (Math.max(kbIndex, 0) + dir + pins.length) % pins.length;
+          openPin(pins[kbIndex].properties.id, canvas);
+        }
+      });
 
       if (typeof window !== 'undefined') window.__permitMap = map;
       if (onReady) onReady(map);
     });
 
     const canvas = map.getCanvas();
-    canvas.setAttribute('aria-label', 'Map of Austin commercial permits for ' + data.meta.weekLabel + '. Pin locations are approximate.');
+    canvas.setAttribute('aria-label', 'Map of Austin commercial permits for ' + data.meta.weekLabel + '. Pin locations are approximate. Press Enter to open the permit nearest the centre, or use the list below the map.');
+    canvas.setAttribute('aria-describedby', 'permit-list-summary');
+
+    if (apiRef) {
+      apiRef.current = {
+        openPin: (id, trigger) => openPin(id, trigger, { fly: true }),
+        closePopup: () => closePopup(false),
+        isReady: () => loadedRef.current,
+      };
+    }
 
     let resizeTimer;
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => { map.resize(); fit(); }, 120);
+      resizeTimer = setTimeout(() => {
+        map.resize();
+        fit();
+        collapseAttribution();
+        positionPopup();
+      }, 120);
     }) : null;
     if (ro) ro.observe(container);
+    const onWinResize = () => positionPopup();
+    window.addEventListener('resize', onWinResize);
 
     return () => {
+      disposed = true;
+      clearTimeout(loadTimer);
       clearTimeout(resizeTimer);
       if (ro) ro.disconnect();
-      if (popupRef.current) { popupRef.current.remove(); popupRef.current = null; }
+      window.removeEventListener('resize', onWinResize);
+      document.removeEventListener('keydown', onDocKey);
+      if (apiRef) apiRef.current = null;
       if (typeof window !== 'undefined' && window.__permitMap === map) delete window.__permitMap;
       map.remove();
       mapRef.current = null;
@@ -201,8 +396,6 @@ export default function PermitMap({ data, filter, onReady, onError }) {
     if (!map || !loadedRef.current) return;
     const current = FILTERS.find((f) => f.key === filter) || FILTERS[0];
     map.setFilter(PIN_LAYER, current.expr);
-    map.setFilter(PIN_HIT_LAYER, current.expr);
-    if (popupRef.current) { popupRef.current.remove(); popupRef.current = null; }
   }, [filter]);
 
   return <div ref={containerRef} className="permit-map-canvas" data-testid="permit-map-canvas" />;

@@ -7,11 +7,12 @@
     "issuedFrom": "2026-12-21",
     "issuedTo": "2026-12-23",
     "permitCount": 20,
-    "mappedCount": 16,
-    "droppedNoCoordinates": 4,
+    "mappedCount": 19,
+    "droppedNoCoordinates": 1,
     "totalSqft": 115056,
     "coordinatesFromCsv": 0,
     "coordinatesFromFeed": 16,
+    "coordinatesFromCensusGeocoder": 3,
     "offsetMiles": {
       "min": 0.1,
       "max": 0.2
@@ -37,7 +38,7 @@
         "id": "p01",
         "zip": "78748",
         "area": "South Austin",
-        "scope": "Akins Early College High School new portable classroom building - Pending",
+        "scope": "Portable / modular building — school facility",
         "sqft": 7400,
         "valueRange": "Under $250K",
         "issueDate": "2026-12-21",
@@ -57,7 +58,7 @@
         "id": "p02",
         "zip": "78701",
         "area": "Downtown",
-        "scope": "Interior remodel to existing office suite combining 2separate suites (2800 and 2850) into one larger suite addressed as suite 2800.",
+        "scope": "Interior remodel — office suite",
         "sqft": 8199,
         "valueRange": "Not listed",
         "issueDate": "2026-12-21",
@@ -79,7 +80,7 @@
         "id": "p03",
         "zip": "78744",
         "area": "Southeast Austin",
-        "scope": "Mendez Middle School in Austin TX is updating Building A (Care Center) with new finishes and minor layout changes",
+        "scope": "Remodel — school facility",
         "sqft": 3271,
         "valueRange": "Not listed",
         "issueDate": "2026-12-21",
@@ -99,7 +100,7 @@
         "id": "p04",
         "zip": "78759",
         "area": "Northwest Austin / Great Hills",
-        "scope": "The scope is limited to demising the existing Ameriprise suite and give back the area to the landlord.",
+        "scope": "Demising / landlord turnover — office suite",
         "sqft": 9280,
         "valueRange": "Not listed",
         "issueDate": "2026-12-21",
@@ -113,15 +114,35 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
+          -97.6645,
+          30.2811
+        ]
+      },
+      "properties": {
+        "id": "p05",
+        "zip": "78721",
+        "area": "East Austin",
+        "scope": "Cell tower equipment upgrade — cell tower",
+        "sqft": 140,
+        "valueRange": "Not listed",
+        "issueDate": "2026-12-21",
+        "categories": []
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
           -97.739,
           30.3619
         ]
       },
       "properties": {
-        "id": "p05",
+        "id": "p06",
         "zip": "78757",
         "area": "Crestview / Brentwood",
-        "scope": "Installing a 34x60x12 - 4-POST HIP ROOF STRUCTURE",
+        "scope": "Shade structure installation",
         "sqft": 2040,
         "valueRange": "Under $250K",
         "issueDate": "2026-12-21",
@@ -138,10 +159,10 @@
         ]
       },
       "properties": {
-        "id": "p06",
+        "id": "p07",
         "zip": "78704",
         "area": "South Austin / Zilker",
-        "scope": "Fire remediation - restore unit to original condition after minor fire damage.",
+        "scope": "Fire damage restoration",
         "sqft": 5000,
         "valueRange": "Not listed",
         "issueDate": "2026-12-21",
@@ -158,10 +179,10 @@
         ]
       },
       "properties": {
-        "id": "p07",
+        "id": "p08",
         "zip": "78751",
         "area": "Hyde Park",
-        "scope": "Interior renovation of 4463sf in an existing building.",
+        "scope": "Interior remodel — restaurant",
         "sqft": 4463,
         "valueRange": "Not listed",
         "issueDate": "2026-12-21",
@@ -181,10 +202,10 @@
         ]
       },
       "properties": {
-        "id": "p08",
+        "id": "p09",
         "zip": "78749",
         "area": "Southwest Austin",
-        "scope": "Tenants Finish-Out to make a book store",
+        "scope": "Tenant finish-out — retail space",
         "sqft": 1543,
         "valueRange": "Not listed",
         "issueDate": "2026-12-21",
@@ -203,10 +224,10 @@
         ]
       },
       "properties": {
-        "id": "p09",
+        "id": "p10",
         "zip": "78746",
         "area": "West Lake Hills / Rollingwood",
-        "scope": "Interior tenant finish-out for retail confectionery store including partitions finishes lighting electrical plumbing modifications and fixtures.",
+        "scope": "Tenant finish-out — retail space",
         "sqft": 978,
         "valueRange": "Not listed",
         "issueDate": "2026-12-22",
@@ -225,10 +246,10 @@
         ]
       },
       "properties": {
-        "id": "p10",
+        "id": "p11",
         "zip": "78653",
         "area": "Manor",
-        "scope": "Interior Remodel to Existing Building to Accommodate New Manufacturing Equipment Scope of Work include Re- Circuiting of Existing Panels and the…",
+        "scope": "Addition and remodel — manufacturing / industrial space",
         "sqft": 12130,
         "valueRange": "Not listed",
         "issueDate": "2026-12-22",
@@ -242,15 +263,37 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
+          -97.7203,
+          30.3364
+        ]
+      },
+      "properties": {
+        "id": "p12",
+        "zip": "78752",
+        "area": "North Loop / Highland",
+        "scope": "Remodel with change of use — restaurant",
+        "sqft": 912,
+        "valueRange": "Not listed",
+        "issueDate": "2026-12-22",
+        "categories": [
+          "retail"
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
           -97.6554,
           30.2808
         ]
       },
       "properties": {
-        "id": "p11",
+        "id": "p13",
         "zip": "78725",
         "area": "East Austin / Hornsby Bend",
-        "scope": "New C62 Electrical Building at UV disinfection and Parshall Flume at Walnut Creek WWTP. IBC Construction Type IIB; 2875 sqft; Occupancy U; 1 Story",
+        "scope": "New construction — wastewater / utility facility",
         "sqft": 2875,
         "valueRange": "$500K–$1M",
         "issueDate": "2026-12-22",
@@ -267,10 +310,10 @@
         ]
       },
       "properties": {
-        "id": "p12",
+        "id": "p14",
         "zip": "78701",
         "area": "Downtown",
-        "scope": "Addition of more RF chambers to existing lab space.",
+        "scope": "Remodel — lab space",
         "sqft": 1030,
         "valueRange": "Not listed",
         "issueDate": "2026-12-22",
@@ -289,10 +332,10 @@
         ]
       },
       "properties": {
-        "id": "p13",
+        "id": "p15",
         "zip": "78729",
         "area": "Northwest Austin / Pond Springs",
-        "scope": "Exterior wall remodeling (3 apps - 3 Buildings)",
+        "scope": "Exterior wall / facade work",
         "sqft": 3000,
         "valueRange": "Not listed",
         "issueDate": "2026-12-22",
@@ -309,10 +352,10 @@
         ]
       },
       "properties": {
-        "id": "p14",
+        "id": "p16",
         "zip": "78731",
         "area": "Northwest Hills",
-        "scope": "Interior remodel w/ change of use from retail to restaurant",
+        "scope": "Remodel with change of use — restaurant",
         "sqft": 1237,
         "valueRange": "Not listed",
         "issueDate": "2026-12-23",
@@ -331,11 +374,31 @@
         ]
       },
       "properties": {
-        "id": "p15",
+        "id": "p17",
         "zip": "78701",
         "area": "Downtown",
-        "scope": "Installing a 29x55x9 - interlocking 4-post hip roof shade structure",
+        "scope": "Shade structure installation",
         "sqft": 1595,
+        "valueRange": "Not listed",
+        "issueDate": "2026-12-23",
+        "categories": []
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.6551,
+          30.3968
+        ]
+      },
+      "properties": {
+        "id": "p18",
+        "zip": "78753",
+        "area": "North Austin",
+        "scope": "Remodel",
+        "sqft": 100,
         "valueRange": "Not listed",
         "issueDate": "2026-12-23",
         "categories": []
@@ -351,10 +414,10 @@
         ]
       },
       "properties": {
-        "id": "p16",
+        "id": "p19",
         "zip": "78759",
         "area": "Northwest Austin / Great Hills",
-        "scope": "Replace ACT ceiling grid and tile; replace lighting like-for-like; Replace breaksink and faucet; Replace (2) water valves in breakroom.",
+        "scope": "Remodel — office suite",
         "sqft": 2381,
         "valueRange": "Not listed",
         "issueDate": "2026-12-23",
