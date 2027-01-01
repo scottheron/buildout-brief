@@ -282,6 +282,16 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
   .brand-name { font-size: 17px; }
   .modal { padding: 34px 20px 22px; }
 }
+.nav .brand, .nav .brand-name, .nav .brand-badge { white-space: nowrap; }
+.nav .brand { flex: none; }
+@media (max-width: 340px) {
+  .nav-inner { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .nav .brand { gap: 6px; font-size: 15.5px; }
+  .nav .brand-name { font-size: 15.5px; }
+  .nav .brand-badge { flex: none; font-size: 10px; padding: 2px 5px; }
+  .nav .nav-toggle { flex: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
@@ -310,7 +320,7 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
 .permit-map-holder { position: relative; }
 /* Clip the basemap (labels included) to the map box. The popup is a child of this
    container and is positioned inside it, so clipping never cuts the popup. */
-.permit-map-canvas { position: relative; width: 100%; height: 560px; background: var(--slate-100); overflow: hidden; }
+.permit-map-canvas { scroll-margin-top: 8px; position: relative; width: 100%; height: 560px; background: var(--slate-100); overflow: hidden; }
 .permit-map-placeholder { display: flex; align-items: center; justify-content: center; color: var(--slate-600); font-size: 13px; text-align: center; padding: 20px; }
 .map-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; padding: 12px 22px; border-top: 1px solid var(--slate-200); font-size: 13px; color: var(--slate-600); }
 .map-legend-item { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
@@ -360,7 +370,7 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
 .permit-popup-close:hover { background: var(--slate-100); }
 .permit-popup-close:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
 .map-popup { display: flex; flex-direction: column; gap: 7px; }
-.map-popup-area { font-weight: 700; font-size: 15.5px; padding-right: 22px; line-height: 1.3; letter-spacing: -0.01em; }
+.map-popup-area { display: inline-block; align-self: flex-start; max-width: calc(100% - 32px); margin-right: 32px; font-weight: 700; font-size: 15.5px; padding: 0; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: break-word; }
 .map-popup-area:focus { outline: none; }
 .map-popup-area:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .map-popup-zip { font-weight: 500; color: var(--slate-600); font-size: 13px; }

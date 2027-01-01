@@ -18,6 +18,10 @@
       "min": 0.1,
       "max": 0.2
     },
+    "approximateOffsetMiles": {
+      "min": 0.18,
+      "max": 0.28
+    },
     "filters": {
       "retail": "Retail & Restaurants: scope mentions restaurant, retail, store, shop, cafe, bar, kitchen, etc.",
       "office": "Office & Industrial: scope mentions office, suite, industrial, manufacturing, warehouse, lab, etc.",
@@ -115,8 +119,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -97.6645,
-          30.2811
+          -97.6632,
+          30.2813
         ]
       },
       "properties": {
@@ -264,8 +268,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -97.7203,
-          30.3364
+          -97.7216,
+          30.3368
         ]
       },
       "properties": {
@@ -348,8 +352,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -97.6716,
-          30.3944
+          -97.6719,
+          30.3933
         ]
       },
       "properties": {
@@ -412,8 +416,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -97.6551,
-          30.3968
+          -97.6552,
+          30.3956
         ]
       },
       "properties": {

@@ -25,9 +25,11 @@ Privacy rules for the public JSON:
   * Scope is a generic description built from work class + keyword rules
     (see make_scope); site, tenant, school and facility names and suite/unit
     numbers are never copied from the permit description.
-  * EVERY pin is moved 0.1-0.2 miles in a random direction. The direction and
-    distance come from a SHA-256 hash of the permit's stable identity, so
-    rebuilding the same CSV gives exactly the same pins.
+  * EVERY pin is moved in a random direction: 0.1-0.2 miles for coordinates from
+    the CSV or the City feed, and 0.18-0.28 miles for Census-geocoded or
+    same-street-approximated coordinates to allow for geocoding error. The
+    direction and distance come from a SHA-256 hash of the permit's stable
+    identity, so rebuilding the same CSV gives exactly the same pins.
   * Coordinates are rounded to 4 decimals (~11 m).
 
 Usage:
@@ -64,6 +66,8 @@ CSV_NAME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-austin-commercial-permits\.csv$"
 
 OFFSET_MIN_MI = 0.1
 OFFSET_MAX_MI = 0.2
+APPROX_OFFSET_MIN_MI = 0.18
+APPROX_OFFSET_MAX_MI = 0.28
 EARTH_RADIUS_MI = 3958.7613
 COORD_DECIMALS = 4
 SCOPE_MAX_CHARS = 150
@@ -548,16 +552,19 @@ def stable_key(row, feed_row):
     return "row:" + "|".join(norm(row.get(k)) for k in ("issue_date", "address", "description", "sqft"))
 
 
-def offset_point(lat, lng, key):
+def offset_point(lat, lng, key, approximate=False):
     """Move a point 0.1-0.2 mi in a hash-seeded direction. Returns the rounded
     offset coordinate, re-rolling deterministically if rounding pushes the
-    distance outside the 0.1-0.2 mi band."""
+    distance outside the 0.1-0.2 mi band. For approximate locations the range
+    is 0.18-0.28 mi."""
+    min_mi = APPROX_OFFSET_MIN_MI if approximate else OFFSET_MIN_MI
+    max_mi = APPROX_OFFSET_MAX_MI if approximate else OFFSET_MAX_MI
     digest = hashlib.sha256(("buildout-brief-map-v1|" + key).encode()).digest()
     for attempt in range(50):
         h = hashlib.sha256(digest + bytes([attempt])).digest()
         u1 = int.from_bytes(h[:8], "big") / 2**64
         u2 = int.from_bytes(h[8:16], "big") / 2**64
-        dist = OFFSET_MIN_MI + u1 * (OFFSET_MAX_MI - OFFSET_MIN_MI)
+        dist = min_mi + u1 * (max_mi - min_mi)
         bearing = u2 * 2 * math.pi
         ang = dist / EARTH_RADIUS_MI
         lat1, lng1 = math.radians(lat), math.radians(lng)
@@ -568,7 +575,7 @@ def offset_point(lat, lng, key):
         )
         olat, olng = round(math.degrees(lat2), COORD_DECIMALS), round(math.degrees(lng2), COORD_DECIMALS)
         moved = haversine_mi(lat, lng, olat, olng)
-        if OFFSET_MIN_MI <= moved <= OFFSET_MAX_MI:
+        if min_mi <= moved <= max_mi:
             return olat, olng, moved
     raise RuntimeError("could not place offset within range")
 
@@ -606,6 +613,7 @@ def build(csv_path, output):
     located, dropped, from_csv, from_feed, from_census, from_nearby = [], [], 0, 0, 0, 0
     geocache = load_geocache()
     approximate = set()
+    fallback_rows = set()
     cache_before = json.dumps(geocache, sort_keys=True)
     for row in rows:
         feed_row = match_feed_row(row, feed) if feed else None
@@ -646,6 +654,8 @@ def build(csv_path, output):
             approximate.add(id(row))
         else:
             from_census += 1
+        if source in ("census", "nearby"):
+            fallback_rows.add(id(row))
         located.append((row, feed_row, lat, lng))
 
     if json.dumps(geocache, sort_keys=True) != cache_before:
@@ -666,7 +676,7 @@ def build(csv_path, output):
 
     features, distances = [], []
     for i, (row, feed_row, lat, lng) in enumerate(located, start=1):
-        olat, olng, moved = offset_point(lat, lng, stable_key(row, feed_row))
+        olat, olng, moved = offset_point(lat, lng, stable_key(row, feed_row), approximate=id(row) in fallback_rows)
         distances.append(moved)
         zip_code = clean_text(row.get("zip"))[:5]
         sqft = to_number(row.get("sqft"))
@@ -705,6 +715,7 @@ def build(csv_path, output):
         "coordinatesFromCensusGeocoder": from_census,
         "coordinatesFromNearbyCityAddress": from_nearby,
         "offsetMiles": {"min": OFFSET_MIN_MI, "max": OFFSET_MAX_MI},
+        "approximateOffsetMiles": {"min": APPROX_OFFSET_MIN_MI, "max": APPROX_OFFSET_MAX_MI},
         "filters": {
             "retail": "Retail & Restaurants: scope mentions restaurant, retail, store, shop, cafe, bar, kitchen, etc.",
             "office": "Office & Industrial: scope mentions office, suite, industrial, manufacturing, warehouse, lab, etc.",

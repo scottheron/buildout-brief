@@ -125,8 +125,6 @@ export default function PermitMapSection() {
   const showOnMap = (id, trigger) => {
     const api = apiRef.current;
     if (!api || !api.isReady()) return;
-    const canvas = holderRef.current && holderRef.current.querySelector('.permit-map-canvas');
-    if (canvas) canvas.scrollIntoView({ block: 'nearest', behavior: 'auto' });
     api.openPin(id, trigger);
   };
 
@@ -141,7 +139,7 @@ export default function PermitMapSection() {
           <h2 id="map-heading">This Week's Austin Commercial <span className="nowrap">Build&#8209;Outs</span>, Mapped</h2>
           <p className="section-sub">
             {unmapped > 0 ? 'Qualifying commercial permits' : 'Every qualifying commercial permit'} from the latest weekly issue, plotted by area. Pins are shifted
-            0.1–0.2 miles from the actual site; exact addresses and GC contacts are in the paid edition.
+            roughly 0.1–0.3 miles from the actual site; exact addresses and GC contacts are in the paid edition.
           </p>
         </div>
 

@@ -74,6 +74,7 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
   const loadedRef = useRef(false);
   const filterRef = useRef(filter);
   const openPinRef = useRef(null);
+  const applyFilterRef = useRef(null);
   filterRef.current = filter;
 
   useEffect(() => {
@@ -191,8 +192,98 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       popup.style.top = Math.round(clampY(top)) + 'px';
     };
 
+    let openRequest = 0;
+    let pending = null;
+    const cancelTimers = new Set();
+
+    const delay = (ms) => new Promise((resolve) => {
+      const t = setTimeout(() => { cancelTimers.delete(t); resolve(); }, ms);
+      cancelTimers.add(t);
+    });
+
+    // Bottom of the sticky site header, which covers the top of the viewport.
+    const visibleTop = () => {
+      const nav = document.querySelector('.nav');
+      if (nav) {
+        const style = getComputedStyle(nav);
+        if (style.position === 'sticky' || style.position === 'fixed') {
+          return Math.max(0, nav.getBoundingClientRect().bottom);
+        }
+      }
+      return 0;
+    };
+    const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    const waitForScroll = async () => {
+      const start = performance.now();
+      let last = window.scrollY;
+      let stableSince = start;
+      while (!disposed) {
+        await delay(40);
+        const now = performance.now();
+        if (Math.abs(window.scrollY - last) > 0.5) {
+          last = window.scrollY;
+          stableSince = now;
+        }
+        if (now - stableSince >= 160 || now - start > 2500) return;
+      }
+    };
+
+    const scrollPageBy = async (delta) => {
+      if (Math.abs(delta) >= 1) {
+        window.scrollTo({
+          top: Math.max(0, window.scrollY + delta),
+          behavior: reducedMotion() ? 'instant' : 'smooth',
+        });
+      }
+      await waitForScroll();
+    };
+
+    const moveMapTo = (coords) => new Promise((resolve) => {
+      // Stop any earlier animation before listening, so its moveend doesn't
+      // resolve this one prematurely.
+      map.stop();
+      const duration = reducedMotion() ? 0 : 500;
+      let done = false;
+      let timer;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        map.off('moveend', finish);
+        resolve();
+      };
+      map.on('moveend', finish);
+      timer = setTimeout(finish, duration + 1500);
+      map.easeTo({ center: coords, duration });
+    });
+
+    // Keep the whole popup between the sticky header and the bottom of the viewport.
+    const revealPopup = async (request) => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (disposed || request !== openRequest || popup.hidden) return;
+        const r = popup.getBoundingClientRect();
+        const top = visibleTop() + 8;
+        const bottom = window.innerHeight - 8;
+        let delta = 0;
+        if (r.top < top) delta = Math.floor(r.top - top);
+        else if (r.bottom > bottom) delta = Math.ceil(Math.min(r.bottom - bottom, r.top - top));
+        if (!delta) return;
+        await scrollPageBy(delta);
+      }
+    };
+
     const closePopup = (restoreFocus) => {
-      if (popup.hidden) return;
+      const wasPending = pending;
+      openRequest++;
+      pending = null;
+      if (popup.hidden) {
+        if (wasPending && restoreFocus) {
+          const target = wasPending.trigger && document.contains(wasPending.trigger) ? wasPending.trigger : map.getCanvas();
+          try { target.focus({ preventScroll: true }); } catch { /* ignore */ }
+        }
+        return;
+      }
       popup.hidden = true;
       popup.replaceChildren();
       popupPinId = null;
@@ -204,34 +295,69 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       }
     };
 
-    const openPin = (id, trigger, { fly = false } = {}) => {
-      const feature = byId.get(id);
-      if (!feature || !loadedRef.current) return;
+    const showPopup = (feature, trigger) => {
       popupTrigger = trigger || null;
-      popupPinId = id;
+      popupPinId = feature.properties.id;
       popup.replaceChildren();
       const close = el('button', 'permit-popup-close', '×');
       close.type = 'button';
       close.setAttribute('aria-label', 'Close permit details');
       close.addEventListener('click', () => closePopup(true));
       const content = buildPopup(feature.properties, data.meta.permitCount);
-      popup.append(close, content);
+      // DOM order: heading, content, Unlock, then close.
+      popup.append(content, close);
       popup.setAttribute('aria-labelledby', content.querySelector('.map-popup-area').id);
       popup.hidden = false;
-      const coords = feature.geometry.coordinates;
-      if (fly) {
-        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        map.easeTo({ center: coords, duration: reduced ? 0 : 500 });
-      }
       positionPopup();
-      const heading = popup.querySelector('.map-popup-area');
-      if (heading) heading.focus({ preventScroll: true });
-      // Make sure the popup is on screen on short phones.
-      const rect = popup.getBoundingClientRect();
-      if (rect.top < 72 || rect.bottom > window.innerHeight - 8) {
-        popup.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-        positionPopup();
+    };
+
+    const isVisibleInFilter = (feature, key) => {
+      const current = FILTERS.find((f) => f.key === key) || FILTERS[0];
+      return current.test(feature.properties);
+    };
+
+    applyFilterRef.current = (key) => {
+      const open = popupPinId && byId.get(popupPinId);
+      const waiting = pending && byId.get(pending.id);
+      if ((open && !isVisibleInFilter(open, key)) || (waiting && !isVisibleInFilter(waiting, key))) {
+        closePopup(false);
       }
+    };
+
+    const openPin = (id, trigger, { fly = false } = {}) => {
+      const feature = byId.get(id);
+      if (!feature || !loadedRef.current || disposed) return;
+      if (!fly) {
+        const request = ++openRequest;
+        pending = null;
+        showPopup(feature, trigger);
+        const heading = popup.querySelector('.map-popup-area');
+        if (heading) heading.focus({ preventScroll: true });
+        revealPopup(request);
+        return;
+      }
+
+      // Opened from the list: scroll to the map and move it first; create and
+      // position the popup only after both have settled.
+      popup.hidden = true;
+      popup.replaceChildren();
+      popupPinId = null;
+      popupTrigger = null;
+      const request = ++openRequest;
+      pending = { id, trigger };
+      const mapRect = container.getBoundingClientRect();
+      const pageScroll = scrollPageBy(mapRect.top - (visibleTop() + 8));
+      const mapMove = moveMapTo(feature.geometry.coordinates);
+      Promise.all([pageScroll, mapMove]).then(async () => {
+        if (disposed || request !== openRequest) return;
+        await waitForScroll();
+        if (disposed || request !== openRequest) return;
+        pending = null;
+        showPopup(feature, trigger);
+        const heading = popup.querySelector('.map-popup-area');
+        if (heading) heading.focus({ preventScroll: true });
+        await revealPopup(request);
+      });
     };
     openPinRef.current = openPin;
 
@@ -239,11 +365,23 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       if (e.key === 'Escape' && !popup.hidden) {
         e.stopPropagation();
         closePopup(true);
+        return;
+      }
+      if (e.key === 'Tab' && !popup.hidden) {
+        const items = [...popup.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+          .filter((n) => n.getClientRects().length > 0);
+        if (!items.length) return;
+        const i = items.indexOf(document.activeElement);
+        let next;
+        if (e.shiftKey) next = i <= 0 ? items.length - 1 : i - 1;
+        else next = i === -1 || i === items.length - 1 ? 0 : i + 1;
+        e.preventDefault();
+        items[next].focus({ preventScroll: true });
       }
     };
     popup.addEventListener('keydown', onPopupKey);
     const onDocKey = (e) => {
-      if (e.key === 'Escape' && !popup.hidden) closePopup(true);
+      if (e.key === 'Escape' && (!popup.hidden || pending)) closePopup(true);
     };
     document.addEventListener('keydown', onDocKey);
 
@@ -376,6 +514,9 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
 
     return () => {
       disposed = true;
+      openRequest++;
+      cancelTimers.forEach((t) => clearTimeout(t));
+      cancelTimers.clear();
       clearTimeout(loadTimer);
       clearTimeout(resizeTimer);
       if (ro) ro.disconnect();
@@ -396,6 +537,7 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
     if (!map || !loadedRef.current) return;
     const current = FILTERS.find((f) => f.key === filter) || FILTERS[0];
     map.setFilter(PIN_LAYER, current.expr);
+    if (applyFilterRef.current) applyFilterRef.current(filter);
   }, [filter]);
 
   return <div ref={containerRef} className="permit-map-canvas" data-testid="permit-map-canvas" />;
