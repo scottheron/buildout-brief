@@ -397,32 +397,21 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       const degrees = (rad) => rad * 180 / Math.PI;
       const cssAngle = (rad) => ((degrees(rad) + 90) % 360 + 360) % 360;
       const stops = [];
-      for (let i = 0; i <= 20; i++) {
-        const t = i / 20;
-        // Transparent at both sides, with the strongest green along the center.
-        const weight = i === 0 || i === 20 ? 0 : Math.pow(Math.sin(Math.PI * t), 1.3);
-        stops.push('rgba(4, 120, 87, ' + (0.22 * weight).toFixed(4) + ') ' + degrees(span * t).toFixed(3) + 'deg');
+      for (let i = 0; i <= 40; i++) {
+        const t = i / 40;
+        // Keep a broad, strong core; fade only across the outer third of each side.
+        const distance = Math.abs(2 * t - 1);
+        const fade = Math.max(0, Math.min(1, (distance - 0.67) / 0.33));
+        const weight = 1 - fade * fade * (3 - 2 * fade);
+        stops.push('rgba(4, 120, 87, ' + (0.36 * weight).toFixed(4) + ') ' + degrees(span * t).toFixed(3) + 'deg');
       }
       stops.push('rgba(4, 120, 87, 0) 360deg');
-
-      // Add a slight falloff from the pin toward the card.
-      const axis = start + span / 2;
-      const ux = Math.cos(axis);
-      const uy = Math.sin(axis);
-      const maskLength = Math.abs(W * ux) + Math.abs(H * uy);
-      const project = (px, py) => (px - W / 2) * ux + (py - H / 2) * uy + maskLength / 2;
-      const from = project(x, y);
-      const to = Math.max(from + 1, project((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
-      const mask = 'linear-gradient(' + cssAngle(axis).toFixed(3) + 'deg, rgba(0, 0, 0, 1) ' +
-        from.toFixed(2) + 'px, rgba(0, 0, 0, 0.88) ' + to.toFixed(2) + 'px)';
 
       beamObject.setAttribute('width', String(W));
       beamObject.setAttribute('height', String(H));
       beam.style.background = 'conic-gradient(from ' + cssAngle(start).toFixed(3) + 'deg at ' +
         x.toFixed(2) + 'px ' + y.toFixed(2) + 'px, ' + stops.join(', ') + ')';
       beam.style.clipPath = 'polygon(' + poly.map((p) => p[0].toFixed(2) + 'px ' + p[1].toFixed(2) + 'px').join(', ') + ')';
-      beam.style.maskImage = mask;
-      beam.style.webkitMaskImage = mask;
       connector.dataset.pinId = String(popupPinId);
       connector.style.display = '';
     };
