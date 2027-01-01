@@ -5,7 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // bundled build doesn't emit. Bundle the worker ourselves and point MapLibre at it.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { STRIPE_PAYMENT_LINK } from './config.js';
-import { FILTERS } from './mapFilters.js';
+import { FILTERS, compareBySqft, sortBySqft } from './mapFilters.js';
 
 setWorkerUrl(workerUrl);
 
@@ -52,7 +52,7 @@ function buildPopup(props, permitCount) {
     dl.append(el('dd', cls, value));
   };
   fact('Size', props.sqft ? Number(props.sqft).toLocaleString('en-US') + ' sq ft' : 'Not listed', 'mono');
-  fact('Valuation', props.valueRange || 'Not listed', 'mono map-popup-value');
+  fact('Valuation', props.valueRange || 'Not listed', 'mono map-popup-value' + (!props.valueRange || props.valueRange === 'Not listed' ? ' is-missing' : ''));
   fact('Issued', formatDate(props.issueDate), 'mono');
   root.append(dl);
 
@@ -116,17 +116,27 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
     };
     collapseAttribution();
 
-    const features = data.features || [];
+    const features = sortBySqft(data.features);
     const byId = new Map(features.map((f) => [f.properties.id, f]));
-    const bounds = new LngLatBounds();
-    features.forEach((f) => bounds.extend(f.geometry.coordinates));
+    const filteredFeatures = (key) => {
+      const current = FILTERS.find((f) => f.key === key) || FILTERS[0];
+      return features.filter((f) => current.test(f.properties));
+    };
 
-    const fit = () => {
-      if (features.length === 0) return;
-      const narrow = container.clientWidth < 520;
-      const side = narrow ? 36 : 56;
+    const fit = (key = filterRef.current, animate = false) => {
+      const shown = filteredFeatures(key);
+      if (shown.length === 0) return;
+      const bounds = new LngLatBounds();
+      shown.forEach((f) => bounds.extend(f.geometry.coordinates));
+      const width = container.clientWidth;
+      const side = width < 310 ? 30 : width < 520 ? 36 : 50;
       // Extra bottom padding keeps the southernmost pins clear of the attribution control.
-      map.fitBounds(bounds, { padding: { top: side, left: side, right: side, bottom: side + 28 }, maxZoom: 12.5, duration: 0 });
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      map.fitBounds(bounds, {
+        padding: { top: side, left: side, right: side, bottom: side + 24 },
+        maxZoom: 12.5,
+        duration: animate && !reduce ? 450 : 0,
+      });
     };
     fit();
 
@@ -316,11 +326,16 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       return current.test(feature.properties);
     };
 
+    let appliedFilter = filterRef.current;
     applyFilterRef.current = (key) => {
       const open = popupPinId && byId.get(popupPinId);
       const waiting = pending && byId.get(pending.id);
       if ((open && !isVisibleInFilter(open, key)) || (waiting && !isVisibleInFilter(waiting, key))) {
         closePopup(false);
+      }
+      if (key !== appliedFilter) {
+        appliedFilter = key;
+        fit(key, true);
       }
     };
 
@@ -414,6 +429,8 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
         id: PIN_LAYER,
         type: 'circle',
         source: SOURCE_ID,
+        // Larger projects are drawn above smaller ones.
+        layout: { 'circle-sort-key': ['coalesce', ['get', 'sqft'], 0] },
         paint: {
           'circle-radius': ['case', ['==', ['get', 'valueRange'], '$1M+'], 11, 7],
           'circle-color': ['case', ['==', ['get', 'valueRange'], '$1M+'], PIN_GREEN_BRIGHT, PIN_GREEN],
@@ -424,6 +441,10 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       });
       const current = FILTERS.find((f) => f.key === filterRef.current);
       if (current && current.expr) map.setFilter(PIN_LAYER, current.expr);
+      if (appliedFilter !== filterRef.current) {
+        appliedFilter = filterRef.current;
+        fit(appliedFilter);
+      }
       loadedRef.current = true;
 
       const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -457,7 +478,7 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       let kbIndex = -1;
       const canvas = map.getCanvas();
       canvas.addEventListener('keydown', (e) => {
-        const pins = visibleFeatures().slice().sort((a, b) => String(a.properties.id).localeCompare(String(b.properties.id)));
+        const pins = filteredFeatures(filterRef.current).slice().sort(compareBySqft);
         if (!pins.length) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -477,6 +498,8 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
           if (popup.hidden) return;
           e.preventDefault();
           const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+          const currentIndex = pins.findIndex((f) => f.properties.id === popupPinId);
+          if (currentIndex >= 0) kbIndex = currentIndex;
           kbIndex = (Math.max(kbIndex, 0) + dir + pins.length) % pins.length;
           openPin(pins[kbIndex].properties.id, canvas);
         }

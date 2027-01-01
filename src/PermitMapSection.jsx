@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import weeklyMap from './data/weeklyMap.json';
-import { FILTERS } from './mapFilters.js';
+import { FILTERS, sortBySqft } from './mapFilters.js';
 
 const PermitMap = lazy(() => import('./PermitMap.jsx'));
 
@@ -87,7 +87,7 @@ function PermitList({ features, filterLabel, total, onShow, canShow, open, onTog
 
 export default function PermitMapSection() {
   const meta = weeklyMap.meta;
-  const features = weeklyMap.features;
+  const features = useMemo(() => sortBySqft(weeklyMap.features), []);
   const [filter, setFilter] = useState('all');
   const [visible, setVisible] = useState(false);
   const [failed, setFailed] = useState(false);

@@ -38,40 +38,40 @@ const SAMPLE_ROWS = [
     phone: '(847) 719-0372',
   },
   {
-    date: 'Nov 17, 2026',
-    iso: '2026-11-17',
-    address: '10113 Maintainers Dr (ABIA)',
-    zip: '78719',
-    scope: 'New Six-Gate Satellite Concourse',
-    size: '38,224 SF',
-    valuation: '$60,000,000',
-    contractor: 'Hensel Phelps Construction Co.',
-    contact: 'Bradley Winans',
-    phone: '(512) 834-9848',
+    date: "Nov 19, 2026",
+    iso: "2026-11-19",
+    address: "1611 W 5th St Unit 105",
+    zip: "78703",
+    scope: "Restaurant Interior Build-Out for New Tenant",
+    size: "5,335 SF",
+    valuation: "Not listed",
+    contractor: "Limitless Construction, LLC",
+    contact: "Wayne La Mothe",
+    phone: "(832) 551-9464",
   },
   {
-    date: 'Nov 17, 2026',
-    iso: '2026-11-17',
-    address: '3600 Presidential Blvd (ABIA)',
-    zip: '78719',
-    scope: 'Gate 13 Remodel: Covered Walkway & Bus Loop Canopy',
-    size: '3,371 SF',
-    valuation: '$1,932,661',
-    contractor: 'Hensel Phelps Construction Co.',
-    contact: 'Bradley Winans',
-    phone: '(512) 834-9848',
+    date: "Nov 18, 2026",
+    iso: "2026-11-18",
+    address: "415 Colorado St Unit 1301",
+    zip: "78701",
+    scope: "Office Finish-Out: Suite 1301",
+    size: "7,589 SF",
+    valuation: "Not listed",
+    contractor: "Harvey-Cleary Builders",
+    contact: "James Harvey",
+    phone: "(512) 928-9300",
   },
   {
-    date: 'Nov 17, 2026',
-    iso: '2026-11-17',
-    address: '8868 Research Blvd Svrd SB Bldg B',
-    zip: '78757',
-    scope: 'Commercial TPO Roof Replacement',
-    size: '23,000 SF',
-    valuation: '$228,000',
-    contractor: 'H3 Roofing',
-    contact: 'Heath Talley',
-    phone: '(512) 537-7710',
+    date: "Nov 16, 2026",
+    iso: "2026-11-16",
+    address: "1803 S 1st St",
+    zip: "78704",
+    scope: "Retail Store Interior Remodel",
+    size: "3,736 SF",
+    valuation: "Not listed",
+    contractor: "August Construction Solutions, Inc.",
+    contact: "Michael Lovino",
+    phone: "(919) 839-6136",
   },
 ];
 
@@ -205,7 +205,7 @@ function Hero({ onJoin }) {
         <p className="eyebrow"><span className="dot" aria-hidden="true" />Austin, TX • Updated Every Monday at 7:00 AM CT</p>
         <h1>Spot every new Austin restaurant, office, and retail build-out <span className="accent">60 days before they open.</span></h1>
         <p className="subhead">
-          We filter Austin's raw commercial permit filings down to high-value tenant finish-outs, change-of-use remodels, and new commercial builds—delivered as a clean CSV + executive summary every Monday morning.
+          Austin's high-value tenant finish-outs, change-of-use remodels, and new commercial builds, with GC contact names and phone numbers where the City lists them—in a clean CSV + executive summary every Monday.
         </p>
         <div className="hero-ctas">
           <button type="button" className="btn btn-primary btn-lg" onClick={onJoin} data-testid="hero-cta">
@@ -346,7 +346,7 @@ function Sample() {
                     </td>
                     <td>{r.scope}</td>
                     <td className="nowrap">
-                      <span className="val mono">{r.valuation}</span>
+                      <span className={r.valuation === "Not listed" ? "val mono is-missing" : "val mono"}>{r.valuation || "Not listed"}</span>
                       <span className="size mono">{r.size}</span>
                     </td>
                     <td>

@@ -34,3 +34,24 @@ export const FILTERS = [
     expr: ['in', ['get', 'valueRange'], ['literal', ['$1M+', '$500K–$1M']]],
   },
 ];
+
+// Shared display order: largest square footage first, blanks last. Stable for ties.
+function sqftOf(feature) {
+  const raw = feature.properties && feature.properties.sqft;
+  if (raw === null || raw === undefined || raw === '') return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export function compareBySqft(a, b) {
+  const x = sqftOf(a);
+  const y = sqftOf(b);
+  if (x === null && y === null) return 0;
+  if (x === null) return 1;
+  if (y === null) return -1;
+  return y - x;
+}
+
+export function sortBySqft(features) {
+  return (features || []).slice().sort(compareBySqft);
+}
