@@ -314,7 +314,7 @@ function Sample() {
           <p className="kicker">Sample Past Issue</p>
           <h2>Sample Past Issue — <span className="nowrap">Week of Nov 16–22, 2026</span></h2>
           <p className="section-sub">
-            A full past weekly issue: 40 real Austin commercial permits issued Nov 16–22, 2026, from the City of Austin Open Data portal, filtered to commercial build-outs, change-of-use, and new commercial builds.
+            A full past weekly issue: 27 real Austin commercial permits issued Nov 16–22, 2026, from the City of Austin Open Data portal, filtered to commercial build-outs, change-of-use, and new commercial builds.
           </p>
         </div>
 
@@ -324,7 +324,7 @@ function Sample() {
               <span className="live-pill"><span className="dot" aria-hidden="true" />Sample Past Issue</span>
               <span>Week of Nov 16–22, 2026</span>
             </div>
-            <span className="table-meta mono">5 of 40 permits shown</span>
+            <span className="table-meta mono">5 of 27 permits shown</span>
           </div>
           <div className="table-scroll" tabIndex={0} role="region" aria-label="Sample past issue permits table (scroll horizontally on small screens)">
             <table className="sample-table" data-testid="sample-table">
@@ -366,7 +366,7 @@ function Sample() {
             <a className="btn btn-dark" href={SAMPLE_CSV_URL} download={SAMPLE_CSV_FILENAME} data-testid="download-csv">
               <Icon name="download" size={18} /> Download Free Sample CSV
             </a>
-            <p className="hint sample-coverage" data-testid="sample-coverage">Sample Past Issue · Week of Nov 16–22, 2026 · 40 permits</p>
+            <p className="hint sample-coverage" data-testid="sample-coverage">Sample Past Issue · Week of Nov 16–22, 2026 · 27 permits</p>
             <p className="hint mono">{SAMPLE_CSV_FILENAME}</p>
           </div>
           <SampleForm />
