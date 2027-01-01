@@ -190,6 +190,9 @@ export default function PermitMapSection() {
             ) : (
               <MapPlaceholder />
             )}
+            {ready && !failed && (
+              <p className="map-hint" data-testid="map-hint">Tap or click a pin for details</p>
+            )}
           </div>
 
           <PermitList

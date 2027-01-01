@@ -318,6 +318,8 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
 .map-filter-count { font-size: 12.5px; font-weight: 500; }
 .map-visible { font-size: 12px; color: var(--slate-600); }
 .permit-map-holder { position: relative; }
+.map-hint { position: absolute; top: 10px; left: 10px; z-index: 2; margin: 0; padding: 5px 10px; background: rgba(255,255,255,0.96); color: #047857; border: 1px solid var(--slate-200); border-radius: 999px; font-size: 0.8125rem; font-weight: 600; line-height: 1.2; white-space: nowrap; box-shadow: 0 1px 3px rgba(15,23,42,0.12); pointer-events: none; }
+@media (max-width: 360px) { .map-hint { font-size: 0.75rem; padding: 4px 8px; } }
 /* Clip the basemap (labels included) to the map box. The popup is a child of this
    container and is positioned inside it, so clipping never cuts the popup. */
 .permit-map-canvas { scroll-margin-top: 8px; position: relative; width: 100%; height: 560px; background: var(--slate-100); overflow: hidden; }
