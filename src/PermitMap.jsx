@@ -60,7 +60,7 @@ function buildPopup(props, permitCount) {
   locked.append(el('span', 'map-popup-lock-value', '🔒 paid edition'));
   root.append(locked);
 
-  const cta = el('a', 'btn btn-emerald map-popup-cta', 'Unlock all ' + permitCount + ' leads — $49/mo');
+  const cta = el('a', 'btn btn-emerald map-popup-cta', 'Unlock weekly access — $49/mo');
   cta.href = STRIPE_PAYMENT_LINK;
   cta.target = '_blank';
   cta.rel = 'noopener noreferrer';
