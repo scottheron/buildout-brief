@@ -226,16 +226,11 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
     };
     const connector = svgEl('svg', { class: 'permit-connector', 'aria-hidden': 'true', focusable: 'false' });
     connector.style.display = 'none';
-    const defs = svgEl('defs');
-    const gradient = svgEl('linearGradient', { id: 'permit-connector-gradient', gradientUnits: 'userSpaceOnUse' });
-    gradient.append(
-      svgEl('stop', { offset: '0%', 'stop-color': '#047857', 'stop-opacity': '0.14' }),
-      svgEl('stop', { offset: '100%', 'stop-color': '#047857', 'stop-opacity': '0.12' }),
-    );
-    defs.append(gradient);
-    const connectorFill = svgEl('polygon', { class: 'permit-connector-fill', fill: 'url(#permit-connector-gradient)' });
-    const connectorLines = svgEl('path', { class: 'permit-connector-lines' });
-    connector.append(defs, connectorFill, connectorLines);
+    // A conic gradient follows the diverging sides of the beam from the pin.
+    const beamObject = svgEl('foreignObject', { x: 0, y: 0 });
+    const beam = el('div', 'permit-connector-beam');
+    beamObject.append(beam);
+    connector.append(beamObject);
     // Separate the shadow so the callout can paint above it while staying below the card.
     const popupShadow = el('div', 'permit-popup-shadow');
     popupShadow.hidden = true;
@@ -254,8 +249,8 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
 
     const hideConnector = () => {
       connector.style.display = 'none';
-      connectorFill.setAttribute('points', '');
-      connectorLines.setAttribute('d', '');
+      delete connector.dataset.points;
+      beam.style.background = '';
     };
     const clearSelection = () => {
       popupShadow.hidden = true;
@@ -387,22 +382,47 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       // Tuck the fill under the card far enough that its soft edge reaches the
       // border at full strength. The opaque card hides everything inside it.
       const poly = [pin, a, ...front.map((p) => toward(p, [cx, cy], 8)), b];
-      const nearestCenter = (p) => {
-        if (!radius) return [cx, cy];
-        return centers.reduce((best, c) => (
-          Math.hypot(c[0] - p[0], c[1] - p[1]) < Math.hypot(best[0] - p[0], best[1] - p[1]) ? c : best
-        ), centers[0]);
-      };
-      const ae = toward(a, nearestCenter(a), 2);
-      const be = toward(b, nearestCenter(b), 2);
       const fmt = (p) => p[0].toFixed(2) + ',' + p[1].toFixed(2);
-      connectorFill.setAttribute('points', poly.map(fmt).join(' '));
-      connectorLines.setAttribute('d', 'M ' + fmt(ae) + ' L ' + fmt(a) + ' L ' + fmt(pin) + ' L ' + fmt(b) + ' L ' + fmt(be));
+      connector.dataset.points = poly.map(fmt).join(' ');
       connector.dataset.contacts = [a, b].map(fmt).join(' ');
-      gradient.setAttribute('x1', x.toFixed(2));
-      gradient.setAttribute('y1', y.toFixed(2));
-      gradient.setAttribute('x2', ((a[0] + b[0]) / 2).toFixed(2));
-      gradient.setAttribute('y2', ((a[1] + b[1]) / 2).toFixed(2));
+
+      let start = Math.atan2(a[1] - y, a[0] - x);
+      let span = Math.atan2(b[1] - y, b[0] - x) - start;
+      while (span <= -Math.PI) span += Math.PI * 2;
+      while (span > Math.PI) span -= Math.PI * 2;
+      if (span < 0) {
+        start += span;
+        span = -span;
+      }
+      const degrees = (rad) => rad * 180 / Math.PI;
+      const cssAngle = (rad) => ((degrees(rad) + 90) % 360 + 360) % 360;
+      const stops = [];
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20;
+        // Transparent at both sides, with the strongest green along the center.
+        const weight = i === 0 || i === 20 ? 0 : Math.pow(Math.sin(Math.PI * t), 1.3);
+        stops.push('rgba(4, 120, 87, ' + (0.22 * weight).toFixed(4) + ') ' + degrees(span * t).toFixed(3) + 'deg');
+      }
+      stops.push('rgba(4, 120, 87, 0) 360deg');
+
+      // Add a slight falloff from the pin toward the card.
+      const axis = start + span / 2;
+      const ux = Math.cos(axis);
+      const uy = Math.sin(axis);
+      const maskLength = Math.abs(W * ux) + Math.abs(H * uy);
+      const project = (px, py) => (px - W / 2) * ux + (py - H / 2) * uy + maskLength / 2;
+      const from = project(x, y);
+      const to = Math.max(from + 1, project((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
+      const mask = 'linear-gradient(' + cssAngle(axis).toFixed(3) + 'deg, rgba(0, 0, 0, 1) ' +
+        from.toFixed(2) + 'px, rgba(0, 0, 0, 0.88) ' + to.toFixed(2) + 'px)';
+
+      beamObject.setAttribute('width', String(W));
+      beamObject.setAttribute('height', String(H));
+      beam.style.background = 'conic-gradient(from ' + cssAngle(start).toFixed(3) + 'deg at ' +
+        x.toFixed(2) + 'px ' + y.toFixed(2) + 'px, ' + stops.join(', ') + ')';
+      beam.style.clipPath = 'polygon(' + poly.map((p) => p[0].toFixed(2) + 'px ' + p[1].toFixed(2) + 'px').join(', ') + ')';
+      beam.style.maskImage = mask;
+      beam.style.webkitMaskImage = mask;
       connector.dataset.pinId = String(popupPinId);
       connector.style.display = '';
     };
