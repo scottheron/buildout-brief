@@ -208,6 +208,12 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       }
       popup.style.left = Math.round(clampX(left)) + 'px';
       popup.style.top = Math.round(clampY(top)) + 'px';
+      popupShadow.style.left = popup.style.left;
+      popupShadow.style.top = popup.style.top;
+      const shadowBounds = popup.getBoundingClientRect();
+      popupShadow.style.width = shadowBounds.width + 'px';
+      popupShadow.style.height = shadowBounds.height + 'px';
+      popupShadow.hidden = false;
       drawConnector();
     };
 
@@ -224,12 +230,17 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
     const gradient = svgEl('linearGradient', { id: 'permit-connector-gradient', gradientUnits: 'userSpaceOnUse' });
     gradient.append(
       svgEl('stop', { offset: '0%', 'stop-color': '#047857', 'stop-opacity': '0.14' }),
-      svgEl('stop', { offset: '100%', 'stop-color': '#047857', 'stop-opacity': '0.09' }),
+      svgEl('stop', { offset: '100%', 'stop-color': '#047857', 'stop-opacity': '0.12' }),
     );
     defs.append(gradient);
     const connectorFill = svgEl('polygon', { class: 'permit-connector-fill', fill: 'url(#permit-connector-gradient)' });
     const connectorLines = svgEl('path', { class: 'permit-connector-lines' });
     connector.append(defs, connectorFill, connectorLines);
+    // Separate the shadow so the callout can paint above it while staying below the card.
+    const popupShadow = el('div', 'permit-popup-shadow');
+    popupShadow.hidden = true;
+    popupShadow.setAttribute('aria-hidden', 'true');
+    container.insertBefore(popupShadow, popup);
     container.insertBefore(connector, popup);
 
     const SELECTED_HALO_LAYER = 'permit-pin-selected-halo';
@@ -247,6 +258,7 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       connectorLines.setAttribute('d', '');
     };
     const clearSelection = () => {
+      popupShadow.hidden = true;
       hideConnector();
       setSelectedPin(null);
     };
@@ -271,63 +283,126 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       connector.setAttribute('height', String(H));
       connector.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
 
+      const cardStyle = getComputedStyle(popup);
+      const radius = Math.max(0, Math.min(parseFloat(cardStyle.borderTopLeftRadius) || 0, box.width / 2, box.height / 2));
+      // The popup's bounding rectangle is its outer border box.
+      const cx = (L + R) / 2;
+      const cy = (T + B) / 2;
+      const nearX = Math.max(L + radius, Math.min(x, R - radius));
+      const nearY = Math.max(T + radius, Math.min(y, B - radius));
+
       // If the card completely covers its pin there is no visible gap to connect.
-      // The selected-pin layer still marks it, and the wedge returns as soon as
-      // the pin is panned out from under the card.
-      if (x >= L && x <= R && y >= T && y <= B) {
+      if (x >= L && x <= R && y >= T && y <= B && Math.hypot(x - nearX, y - nearY) <= radius) {
         hideConnector();
         return;
       }
 
-      // The two extreme corners, as seen from the pin, form the widest wedge
-      // whose edges touch the card without crossing it.
-      const corners = [[L, T], [R, T], [R, B], [L, B]];
-      const ref = Math.atan2((T + B) / 2 - y, (L + R) / 2 - x);
-      const angles = corners.map(([cx, cy]) => {
-        let a = Math.atan2(cy - y, cx - x) - ref;
-        while (a > Math.PI) a -= 2 * Math.PI;
-        while (a < -Math.PI) a += 2 * Math.PI;
-        return a;
+      // Build the actual rounded outline, including the exact tangent points
+      // where a line from the pin touches each rounded corner.
+      const centers = [
+        [L + radius, T + radius], [R - radius, T + radius],
+        [R - radius, B - radius], [L + radius, B - radius],
+      ];
+      const signs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+      const starts = [Math.PI, -Math.PI / 2, 0, Math.PI / 2];
+      const contour = [];
+      centers.forEach(([ccx, ccy], i) => {
+        const arc = [];
+        for (let j = 0; j <= 12; j++) {
+          const t = (Math.PI / 2) * j / 12;
+          const angle = starts[i] + t;
+          arc.push({ t, p: [ccx + radius * Math.cos(angle), ccy + radius * Math.sin(angle)] });
+        }
+        const dx = ccx - x;
+        const dy = ccy - y;
+        const d = Math.hypot(dx, dy);
+        if (radius > 0 && d > radius) {
+          const base = Math.atan2(dy, dx);
+          const alpha = Math.asin(radius / d);
+          const len = Math.sqrt(d * d - radius * radius);
+          for (const sign of [-1, 1]) {
+            const angle = base + sign * alpha;
+            const p = [x + Math.cos(angle) * len, y + Math.sin(angle) * len];
+            if ((p[0] - ccx) * signs[i][0] >= -0.001 && (p[1] - ccy) * signs[i][1] >= -0.001) {
+              let t = Math.atan2(p[1] - ccy, p[0] - ccx) - starts[i];
+              while (t < -0.001) t += Math.PI * 2;
+              while (t > Math.PI * 2 - 0.001) t -= Math.PI * 2;
+              arc.push({ t, p });
+            }
+          }
+        }
+        arc.sort((a, b) => a.t - b.t);
+        arc.forEach(({ p }) => contour.push(p));
       });
-      let first = 0;
-      let last = 0;
-      for (let i = 1; i < 4; i++) {
-        if (angles[i] < angles[first]) first = i;
-        if (angles[i] > angles[last]) last = i;
+
+      // Monotone-chain convex hull gives the two outermost lines from the pin.
+      const pin = [x, y];
+      const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+      const sorted = [...contour, pin].sort((a, b) => {
+        const diff = a[0] - b[0] || a[1] - b[1];
+        if (diff) return diff;
+        return a === pin ? -1 : b === pin ? 1 : 0;
+      }).filter((p, i, arr) => i === 0 || p[0] !== arr[i - 1][0] || p[1] !== arr[i - 1][1]);
+      const lower = [];
+      const upper = [];
+      for (const p of sorted) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+        lower.push(p);
       }
-      // Walk along the card's facing boundary between those two corners, so the
-      // wedge never runs through the card when the pin is off a diagonal.
-      const walk = (step) => {
-        const path = [first];
-        let i = first;
-        while (i !== last) {
-          i = (i + step + 4) % 4;
-          path.push(i);
+      for (let i = sorted.length - 1; i >= 0; i--) {
+        const p = sorted[i];
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+        upper.push(p);
+      }
+      const hull = lower.slice(0, -1).concat(upper.slice(0, -1));
+      const pi = hull.indexOf(pin);
+      if (pi < 0 || hull.length < 3) { hideConnector(); return; }
+      const a = hull[(pi + 1) % hull.length];
+      const b = hull[(pi + hull.length - 1) % hull.length];
+
+      const walk = (from, to, step) => {
+        const path = [contour[from]];
+        let i = from;
+        while (i !== to) {
+          i = (i + step + contour.length) % contour.length;
+          path.push(contour[i]);
         }
         return path;
       };
-      const forward = walk(1);
-      const backward = walk(-1);
-      let boundary;
-      if (forward.length === 2) boundary = forward;
-      else if (backward.length === 2) boundary = backward;
-      else {
-        // For a pin off a diagonal, the facing side is the path with one
-        // intermediate corner (the corner closest to the pin).
-        // Both paths have one intermediate corner; use the one nearer the pin.
-        const dist = (path) => Math.hypot(corners[path[1]][0] - x, corners[path[1]][1] - y);
-        boundary = dist(forward) <= dist(backward) ? forward : backward;
-      }
+      const ia = contour.indexOf(a);
+      const ib = contour.indexOf(b);
+      const hullSet = new Set(hull);
+      const paths = [walk(ia, ib, 1), walk(ia, ib, -1)];
+      const hullCount = (path) => path.slice(1, -1).filter((p) => hullSet.has(p)).length;
+      const front = hullCount(paths[0]) <= hullCount(paths[1]) ? paths[0] : paths[1];
 
-      const poly = [[x, y], ...boundary.map((i) => corners[i])];
-      connectorFill.setAttribute('points', poly.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
-      const a = corners[first];
-      const b = corners[last];
-      connectorLines.setAttribute('d', 'M ' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ' L ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' L ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1));
-      gradient.setAttribute('x1', x.toFixed(1));
-      gradient.setAttribute('y1', y.toFixed(1));
-      gradient.setAttribute('x2', ((a[0] + b[0]) / 2).toFixed(1));
-      gradient.setAttribute('y2', ((a[1] + b[1]) / 2).toFixed(1));
+      const toward = (p, target, amount) => {
+        const dx = target[0] - p[0];
+        const dy = target[1] - p[1];
+        const d = Math.hypot(dx, dy);
+        if (!d) return p;
+        const k = Math.min(amount, d) / d;
+        return [p[0] + dx * k, p[1] + dy * k];
+      };
+      // Tuck the fill under the card far enough that its soft edge reaches the
+      // border at full strength. The opaque card hides everything inside it.
+      const poly = [pin, a, ...front.map((p) => toward(p, [cx, cy], 8)), b];
+      const nearestCenter = (p) => {
+        if (!radius) return [cx, cy];
+        return centers.reduce((best, c) => (
+          Math.hypot(c[0] - p[0], c[1] - p[1]) < Math.hypot(best[0] - p[0], best[1] - p[1]) ? c : best
+        ), centers[0]);
+      };
+      const ae = toward(a, nearestCenter(a), 2);
+      const be = toward(b, nearestCenter(b), 2);
+      const fmt = (p) => p[0].toFixed(2) + ',' + p[1].toFixed(2);
+      connectorFill.setAttribute('points', poly.map(fmt).join(' '));
+      connectorLines.setAttribute('d', 'M ' + fmt(ae) + ' L ' + fmt(a) + ' L ' + fmt(pin) + ' L ' + fmt(b) + ' L ' + fmt(be));
+      connector.dataset.contacts = [a, b].map(fmt).join(' ');
+      gradient.setAttribute('x1', x.toFixed(2));
+      gradient.setAttribute('y1', y.toFixed(2));
+      gradient.setAttribute('x2', ((a[0] + b[0]) / 2).toFixed(2));
+      gradient.setAttribute('y2', ((a[1] + b[1]) / 2).toFixed(2));
       connector.dataset.pinId = String(popupPinId);
       connector.style.display = '';
     };
@@ -750,6 +825,7 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       if (ro) ro.disconnect();
       if (popupRo) popupRo.disconnect();
       connector.remove();
+      popupShadow.remove();
       window.removeEventListener('resize', onWinResize);
       document.removeEventListener('keydown', onDocKey);
       if (apiRef) apiRef.current = null;

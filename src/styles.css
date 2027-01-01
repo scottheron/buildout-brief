@@ -363,11 +363,18 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
   position: absolute; z-index: 5; left: 0; top: 0;
   width: 290px; max-width: calc(100% - 16px);
   background: #fff; border: 1px solid var(--slate-200); border-radius: 12px;
-  box-shadow: 0 16px 36px -16px rgba(15, 23, 42, .45);
   padding: 14px 14px 12px; overflow-y: auto;
   font-family: var(--font); color: var(--navy-900);
 }
 .permit-popup-panel[hidden] { display: none; }
+
+/* The card shadow sits behind the callout, preserving the same shadow appearance. */
+.permit-popup-shadow {
+  position: absolute; z-index: 1; pointer-events: none;
+  border-radius: 12px;
+  box-shadow: 0 16px 36px -16px rgba(15, 23, 42, .45);
+}
+.permit-popup-shadow[hidden] { display: none; }
 
 /* Translucent callout from the selected pin to its popup; never intercepts input. */
 .permit-connector {
@@ -377,8 +384,8 @@ code { font-size: 0.9em; background: rgba(15, 23, 42, 0.06); padding: 1px 6px; b
 }
 .permit-connector-fill { filter: blur(1.5px); }
 .permit-connector-lines {
-  fill: none; stroke: #047857; stroke-opacity: .45;
-  stroke-width: 1.25; stroke-linejoin: round; stroke-linecap: round;
+  fill: none; stroke: #047857; stroke-opacity: .5;
+  stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round;
 }
 @media (prefers-reduced-motion: reduce) {
   .permit-connector, .permit-connector-fill, .permit-connector-lines { animation: none; transition: none; }
