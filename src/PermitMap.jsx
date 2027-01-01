@@ -174,32 +174,162 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       const pt = map.project(feature.geometry.coordinates);
       const clampX = (x) => Math.min(Math.max(x, margin), Math.max(margin, W - pw - margin));
       const clampY = (y) => Math.min(Math.max(y, margin), Math.max(margin, H - ph - margin));
-      const gap = 14;
+      // Leave enough room to see the callout and the selected pin's halo.
+      // Fall back to a smaller gap only when the larger one doesn't fit.
+      const gaps = W < 520 ? [44, 32, 22, 14] : [60, 44, 28, 14];
       let left;
       let top;
-      if (pt.y - gap - ph >= margin) {
-        // above the pin
-        left = pt.x - pw / 2;
-        top = pt.y - gap - ph;
-      } else if (pt.y + gap + ph <= H - margin) {
-        // below the pin
-        left = pt.x - pw / 2;
-        top = pt.y + gap;
-      } else if (pt.x + gap + pw <= W - margin) {
-        // right of the pin
-        left = pt.x + gap;
-        top = pt.y - ph / 2;
-      } else if (pt.x - gap - pw >= margin) {
-        // left of the pin
-        left = pt.x - gap - pw;
-        top = pt.y - ph / 2;
-      } else {
+      for (const gap of gaps) {
+        if (pt.y - gap - ph >= margin) {
+          // above the pin
+          left = pt.x - pw / 2;
+          top = pt.y - gap - ph;
+        } else if (pt.y + gap + ph <= H - margin) {
+          // below the pin
+          left = pt.x - pw / 2;
+          top = pt.y + gap;
+        } else if (pt.x + gap + pw <= W - margin) {
+          // right of the pin
+          left = pt.x + gap;
+          top = pt.y - ph / 2;
+        } else if (pt.x - gap - pw >= margin) {
+          // left of the pin
+          left = pt.x - gap - pw;
+          top = pt.y - ph / 2;
+        } else {
+          continue;
+        }
+        break;
+      }
+      if (left === undefined) {
         // Map too small to avoid the pin: pin to the top or bottom edge farther from it.
         left = pt.x - pw / 2;
         top = pt.y > H / 2 ? margin : H - ph - margin;
       }
       popup.style.left = Math.round(clampX(left)) + 'px';
       popup.style.top = Math.round(clampY(top)) + 'px';
+      drawConnector();
+    };
+
+    // ---- Connector between the custom popup card and its pin ----
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const svgEl = (tag, attrs = {}) => {
+      const n = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      return n;
+    };
+    const connector = svgEl('svg', { class: 'permit-connector', 'aria-hidden': 'true', focusable: 'false' });
+    connector.style.display = 'none';
+    const defs = svgEl('defs');
+    const gradient = svgEl('linearGradient', { id: 'permit-connector-gradient', gradientUnits: 'userSpaceOnUse' });
+    gradient.append(
+      svgEl('stop', { offset: '0%', 'stop-color': '#047857', 'stop-opacity': '0.14' }),
+      svgEl('stop', { offset: '100%', 'stop-color': '#047857', 'stop-opacity': '0.09' }),
+    );
+    defs.append(gradient);
+    const connectorFill = svgEl('polygon', { class: 'permit-connector-fill', fill: 'url(#permit-connector-gradient)' });
+    const connectorLines = svgEl('path', { class: 'permit-connector-lines' });
+    connector.append(defs, connectorFill, connectorLines);
+    container.insertBefore(connector, popup);
+
+    const SELECTED_HALO_LAYER = 'permit-pin-selected-halo';
+    const SELECTED_PIN_LAYER = 'permit-pin-selected';
+    const selectedFilter = (id) => ['==', ['get', 'id'], id == null ? '' : id];
+    const setSelectedPin = (id) => {
+      if (disposed || !map.getLayer(SELECTED_PIN_LAYER)) return;
+      map.setFilter(SELECTED_HALO_LAYER, selectedFilter(id));
+      map.setFilter(SELECTED_PIN_LAYER, selectedFilter(id));
+    };
+
+    const hideConnector = () => {
+      connector.style.display = 'none';
+      connectorFill.setAttribute('points', '');
+      connectorLines.setAttribute('d', '');
+    };
+    const clearSelection = () => {
+      hideConnector();
+      setSelectedPin(null);
+    };
+
+    const drawConnector = () => {
+      if (popup.hidden || !popupPinId) { hideConnector(); return; }
+      const feature = byId.get(popupPinId);
+      if (!feature) { hideConnector(); return; }
+      const W = container.clientWidth;
+      const H = container.clientHeight;
+      const pt = map.project(feature.geometry.coordinates);
+      const box = popup.getBoundingClientRect();
+      const outer = container.getBoundingClientRect();
+      const L = box.left - outer.left - container.clientLeft;
+      const T = box.top - outer.top - container.clientTop;
+      const R = L + box.width;
+      const B = T + box.height;
+      const x = pt.x;
+      const y = pt.y;
+
+      connector.setAttribute('width', String(W));
+      connector.setAttribute('height', String(H));
+      connector.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+      // If the card completely covers its pin there is no visible gap to connect.
+      // The selected-pin layer still marks it, and the wedge returns as soon as
+      // the pin is panned out from under the card.
+      if (x >= L && x <= R && y >= T && y <= B) {
+        hideConnector();
+        return;
+      }
+
+      // The two extreme corners, as seen from the pin, form the widest wedge
+      // whose edges touch the card without crossing it.
+      const corners = [[L, T], [R, T], [R, B], [L, B]];
+      const ref = Math.atan2((T + B) / 2 - y, (L + R) / 2 - x);
+      const angles = corners.map(([cx, cy]) => {
+        let a = Math.atan2(cy - y, cx - x) - ref;
+        while (a > Math.PI) a -= 2 * Math.PI;
+        while (a < -Math.PI) a += 2 * Math.PI;
+        return a;
+      });
+      let first = 0;
+      let last = 0;
+      for (let i = 1; i < 4; i++) {
+        if (angles[i] < angles[first]) first = i;
+        if (angles[i] > angles[last]) last = i;
+      }
+      // Walk along the card's facing boundary between those two corners, so the
+      // wedge never runs through the card when the pin is off a diagonal.
+      const walk = (step) => {
+        const path = [first];
+        let i = first;
+        while (i !== last) {
+          i = (i + step + 4) % 4;
+          path.push(i);
+        }
+        return path;
+      };
+      const forward = walk(1);
+      const backward = walk(-1);
+      let boundary;
+      if (forward.length === 2) boundary = forward;
+      else if (backward.length === 2) boundary = backward;
+      else {
+        // For a pin off a diagonal, the facing side is the path with one
+        // intermediate corner (the corner closest to the pin).
+        // Both paths have one intermediate corner; use the one nearer the pin.
+        const dist = (path) => Math.hypot(corners[path[1]][0] - x, corners[path[1]][1] - y);
+        boundary = dist(forward) <= dist(backward) ? forward : backward;
+      }
+
+      const poly = [[x, y], ...boundary.map((i) => corners[i])];
+      connectorFill.setAttribute('points', poly.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
+      const a = corners[first];
+      const b = corners[last];
+      connectorLines.setAttribute('d', 'M ' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ' L ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' L ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1));
+      gradient.setAttribute('x1', x.toFixed(1));
+      gradient.setAttribute('y1', y.toFixed(1));
+      gradient.setAttribute('x2', ((a[0] + b[0]) / 2).toFixed(1));
+      gradient.setAttribute('y2', ((a[1] + b[1]) / 2).toFixed(1));
+      connector.dataset.pinId = String(popupPinId);
+      connector.style.display = '';
     };
 
     let openRequest = 0;
@@ -287,6 +417,7 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       const wasPending = pending;
       openRequest++;
       pending = null;
+      clearSelection();
       if (popup.hidden) {
         if (wasPending && restoreFocus) {
           const target = wasPending.trigger && document.contains(wasPending.trigger) ? wasPending.trigger : map.getCanvas();
@@ -318,6 +449,7 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       popup.append(content, close);
       popup.setAttribute('aria-labelledby', content.querySelector('.map-popup-area').id);
       popup.hidden = false;
+      setSelectedPin(popupPinId);
       positionPopup();
     };
 
@@ -335,7 +467,29 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       }
       if (key !== appliedFilter) {
         appliedFilter = key;
+        // Changing the filter dismisses the popup and its callout.
+        closePopup(false);
         fit(key, true);
+      }
+    };
+
+    const separatePopupFromPin = (feature) => {
+      // On narrow maps a centered pin can end up under the card. Shift the
+      // map just enough to show the pin and its callout together.
+      const card = popup.getBoundingClientRect();
+      const c = container.getBoundingClientRect();
+      const pt = map.project(feature.geometry.coordinates);
+      const L = card.left - c.left - container.clientLeft;
+      const T = card.top - c.top - container.clientTop;
+      const dx = Math.max(L - pt.x, 0, pt.x - (L + card.width));
+      const dy = Math.max(T - pt.y, 0, pt.y - (T + card.height));
+      if (Math.hypot(dx, dy) < 24 && container.clientHeight >= card.height + 48) {
+        const H = container.clientHeight;
+        const gap = Math.max(24, Math.min(44, H - card.height - 70));
+        // Prefer placing the card above the pin.
+        const targetY = Math.round((H - card.height - gap) / 2 + card.height + gap);
+        map.panBy([0, pt.y - targetY], { duration: 0 });
+        positionPopup();
       }
     };
 
@@ -346,6 +500,7 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
         const request = ++openRequest;
         pending = null;
         showPopup(feature, trigger);
+        separatePopupFromPin(feature);
         const heading = popup.querySelector('.map-popup-area');
         if (heading) heading.focus({ preventScroll: true });
         revealPopup(request);
@@ -358,6 +513,7 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       popup.replaceChildren();
       popupPinId = null;
       popupTrigger = null;
+      clearSelection();
       const request = ++openRequest;
       pending = { id, trigger };
       const mapRect = container.getBoundingClientRect();
@@ -369,6 +525,7 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
         if (disposed || request !== openRequest) return;
         pending = null;
         showPopup(feature, trigger);
+        separatePopupFromPin(feature);
         const heading = popup.querySelector('.map-popup-area');
         if (heading) heading.focus({ preventScroll: true });
         await revealPopup(request);
@@ -401,6 +558,7 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
     document.addEventListener('keydown', onDocKey);
 
     map.on('move', positionPopup);
+    map.on('zoom', positionPopup);
     map.on('resize', positionPopup);
 
     // If the style never loads (style host down), show the fallback.
@@ -439,6 +597,37 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
           'circle-stroke-color': '#FFFFFF',
         },
       });
+      // Separate top layers keep the selected pin above every other pin.
+      map.addLayer({
+        id: SELECTED_HALO_LAYER,
+        type: 'circle',
+        source: SOURCE_ID,
+        filter: selectedFilter(null),
+        paint: {
+          'circle-radius': ['case', ['==', ['get', 'valueRange'], '$1M+'], 25, 22],
+          'circle-radius-transition': { duration: 0, delay: 0 },
+          'circle-color': '#047857',
+          'circle-opacity': 0.18,
+          'circle-stroke-width': 1.5,
+          'circle-stroke-color': '#047857',
+          'circle-stroke-opacity': 0.45,
+        },
+      });
+      map.addLayer({
+        id: SELECTED_PIN_LAYER,
+        type: 'circle',
+        source: SOURCE_ID,
+        filter: selectedFilter(null),
+        paint: {
+          'circle-radius': ['case', ['==', ['get', 'valueRange'], '$1M+'], 15, 12],
+          'circle-radius-transition': { duration: 0, delay: 0 },
+          'circle-color': ['case', ['==', ['get', 'valueRange'], '$1M+'], PIN_GREEN_BRIGHT, PIN_GREEN],
+          'circle-opacity': 1,
+          'circle-stroke-width': 4,
+          'circle-stroke-color': '#FFFFFF',
+        },
+      });
+
       const current = FILTERS.find((f) => f.key === filterRef.current);
       if (current && current.expr) map.setFilter(PIN_LAYER, current.expr);
       if (appliedFilter !== filterRef.current) {
@@ -477,7 +666,9 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       // Keyboard: Enter/Space opens the pin nearest the map centre; arrows cycle pins.
       let kbIndex = -1;
       const canvas = map.getCanvas();
-      canvas.addEventListener('keydown', (e) => {
+      // Capture cycling keys before MapLibre also pans the map with the same key.
+      container.addEventListener('keydown', (e) => {
+        if (e.target !== canvas) return;
         const pins = filteredFeatures(filterRef.current).slice().sort(compareBySqft);
         if (!pins.length) return;
         if (e.key === 'Enter' || e.key === ' ') {
@@ -495,15 +686,25 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
           }
           openPin(pins[kbIndex].properties.id, canvas);
         } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-          if (popup.hidden) return;
+          if (popup.hidden || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
           e.preventDefault();
+          e.stopPropagation();
           const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
           const currentIndex = pins.findIndex((f) => f.properties.id === popupPinId);
           if (currentIndex >= 0) kbIndex = currentIndex;
           kbIndex = (Math.max(kbIndex, 0) + dir + pins.length) % pins.length;
-          openPin(pins[kbIndex].properties.id, canvas);
+          const next = pins[kbIndex];
+          const point = map.project(next.geometry.coordinates);
+          const edge = 28;
+          if (point.x < edge || point.y < edge || point.x > container.clientWidth - edge || point.y > container.clientHeight - edge) {
+            // Bring a keyboard-selected pin back into view.
+            const targetX = Math.min(Math.max(point.x, edge), container.clientWidth - edge);
+            const targetY = Math.min(Math.max(point.y, edge), container.clientHeight - edge);
+            map.panBy([point.x - targetX, point.y - targetY], { duration: 0 });
+          }
+          openPin(next.properties.id, canvas);
         }
-      });
+      }, true);
 
       if (typeof window !== 'undefined') window.__permitMap = map;
       if (onReady) onReady(map);
@@ -532,6 +733,10 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       }, 120);
     }) : null;
     if (ro) ro.observe(container);
+    const popupRo = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
+      if (!disposed) positionPopup();
+    }) : null;
+    if (popupRo) popupRo.observe(popup);
     const onWinResize = () => positionPopup();
     window.addEventListener('resize', onWinResize);
 
@@ -543,6 +748,8 @@ export default function PermitMap({ data, filter, apiRef, onReady, onError }) {
       clearTimeout(loadTimer);
       clearTimeout(resizeTimer);
       if (ro) ro.disconnect();
+      if (popupRo) popupRo.disconnect();
+      connector.remove();
       window.removeEventListener('resize', onWinResize);
       document.removeEventListener('keydown', onDocKey);
       if (apiRef) apiRef.current = null;
