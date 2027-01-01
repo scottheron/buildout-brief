@@ -8,6 +8,9 @@ residential and minor trade noise (electrical, mechanical and plumbing trade
 permits, sign permits, re-roofs, EV chargers, antennas, foundation/balcony
 repairs, etc.), and writes a clean CSV.
 
+Columns: the original 13 (issue_date ... description) followed by latitude and
+longitude appended at the end (blank when the City has not geocoded the permit).
+
 Uses only the Python 3 standard library (no pip installs needed).
 
 Examples:
@@ -43,6 +46,10 @@ COLUMNS = [
     "applicant_org",
     "applicant_phone",
     "description",
+    # Appended at the end so existing readers (which look columns up by name)
+    # keep working. Used by scripts/build_weekly_map.py for the homepage map.
+    "latitude",
+    "longitude",
 ]
 
 # Building-permit work classes that represent real construction activity.
@@ -149,6 +156,15 @@ def pick_valuation(row):
     return ""
 
 
+def pick_coord(row, key):
+    """Latitude/longitude from the feed (top-level field, or nested in `location`)."""
+    value = row.get(key)
+    if value in (None, "") and isinstance(row.get("location"), dict):
+        value = row["location"].get(key)
+    n = to_number(value)
+    return f"{n:.6f}" if n is not None else ""
+
+
 def is_noise(row):
     if row.get("permit_type_desc") != "Building Permit":
         return True  # drop electrical / mechanical / plumbing trade permits, driveways
@@ -179,6 +195,8 @@ def transform(rows, limit=None, dedupe=True):
             "applicant_org": clean_company(row.get("applicant_org")),
             "applicant_phone": format_phone(row.get("applicant_phone")),
             "description": clean_text(row.get("description")),
+            "latitude": pick_coord(row, "latitude"),
+            "longitude": pick_coord(row, "longitude"),
         }
         if not record["address"]:
             continue

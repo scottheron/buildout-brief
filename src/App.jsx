@@ -8,6 +8,7 @@ import {
   SAMPLE_CSV_FILENAME,
   isStripeConfigured,
 } from './config.js';
+import PermitMapSection from './PermitMapSection.jsx';
 
 // Five real City of Austin commercial building permits from the sample past issue
 // (week of Nov 16-22, 2026), taken directly from public/austin-commercial-permits-sample.csv.
@@ -616,6 +617,7 @@ export default function App() {
       <Nav onJoin={openJoin} />
       <main>
         <Hero onJoin={openJoin} />
+        <PermitMapSection />
         <Sample />
         <Why />
         <Pricing onJoin={openJoin} />
