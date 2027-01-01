@@ -79,8 +79,31 @@ NOISE_PATTERNS = [
     r"tub to shower",
     r"sign(age)? permit",
     r"multi-?family",
+    # Added Dec 31, 2026 (Scott): non-buildout infrastructure and exterior work.
+    r"cell (tower|site)",
+    r"\btelecom",
+    r"wireless",
+    r"monopole",
+    r"waste ?water",
+    r"\bwwtp\b",
+    r"lift station",
+    r"water treatment",
+    r"utility (facility|building|yard)",
+    r"shade structure",
+    r"post hip roof",
+    r"hip roof (shade )?structure",
+    r"\broofing\b",
+    r"\btpo\b",
 ]
 NOISE_RE = re.compile("|".join(NOISE_PATTERNS), re.IGNORECASE)
+
+# Permits listing under this many sq ft are dropped unless they are retail or
+# restaurant spaces (small coffee shops, kiosks, and suites are real leads).
+MIN_SQFT = 500
+RETAIL_RESTAURANT_RE = re.compile(
+    r"restaurant|retail|caf[eé]|coffee|bakery|\bbar\b|food|kitchen|store|shop|boutique|mercantile|kiosk|eatery|grill|pizza|taco|tea\b|juice|dessert",
+    re.IGNORECASE,
+)
 
 # Placeholder valuations the City records when no real value was entered.
 PLACEHOLDER_VALUES = {"", "0", "1", "5"}
@@ -200,12 +223,18 @@ def transform(rows, limit=None, dedupe=True):
         }
         if not record["address"]:
             continue
+        if record["sqft"] and int(record["sqft"]) < MIN_SQFT and not RETAIL_RESTAURANT_RE.search(
+            f"{record['description']} {row.get('permit_class') or ''}"
+        ):
+            continue
         key = (record["address"], record["description"].lower())
         if dedupe and key in seen:
             continue
         seen.add(key)
         out.append(record)
+    # Biggest jobs first (Scott, Dec 31, 2026); permits with no listed size go last, newest first.
     out.sort(key=lambda r: r["issue_date"], reverse=True)
+    out.sort(key=lambda r: int(r["sqft"]) if r["sqft"] else -1, reverse=True)
     return out[:limit] if limit else out
 
 

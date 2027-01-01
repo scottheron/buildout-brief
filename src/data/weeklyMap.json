@@ -1,18 +1,18 @@
 {
   "type": "FeatureCollection",
   "meta": {
-    "sourceCsv": "2026-12-28-austin-commercial-permits.csv",
-    "weekOf": "2026-12-28",
-    "weekLabel": "Week of Dec 28, 2026",
+    "sourceCsv": "2026-12-28-austin-commercial-permits-filtered.csv",
+    "weekOf": "2026-12-23",
+    "weekLabel": "Week of Dec 23, 2026",
     "issuedFrom": "2026-12-21",
     "issuedTo": "2026-12-23",
-    "permitCount": 20,
-    "mappedCount": 20,
+    "permitCount": 15,
+    "mappedCount": 15,
     "droppedNoCoordinates": 0,
-    "totalSqft": 115056,
+    "totalSqft": 108306,
     "coordinatesFromCsv": 0,
-    "coordinatesFromFeed": 16,
-    "coordinatesFromCensusGeocoder": 3,
+    "coordinatesFromFeed": 0,
+    "coordinatesFromCensusGeocoder": 14,
     "coordinatesFromNearbyCityAddress": 1,
     "offsetMiles": {
       "min": 0.1,
@@ -35,8 +35,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -97.8024,
-          30.1504
+          -97.8017,
+          30.155
         ]
       },
       "properties": {
@@ -55,12 +55,32 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -97.7427,
-          30.2663
+          -97.744,
+          30.2616
         ]
       },
       "properties": {
         "id": "p02",
+        "zip": "78704",
+        "area": "South Austin / Zilker",
+        "scope": "Fire damage restoration",
+        "sqft": 5000,
+        "valueRange": "Not listed",
+        "issueDate": "2026-12-21",
+        "categories": []
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.742,
+          30.2645
+        ]
+      },
+      "properties": {
+        "id": "p03",
         "zip": "78701",
         "area": "Downtown",
         "scope": "Interior remodel — office suite",
@@ -77,114 +97,12 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -97.744,
-          30.1859
-        ]
-      },
-      "properties": {
-        "id": "p03",
-        "zip": "78744",
-        "area": "Southeast Austin",
-        "scope": "Remodel — school facility",
-        "sqft": 3271,
-        "valueRange": "Not listed",
-        "issueDate": "2026-12-21",
-        "categories": []
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -97.7479,
-          30.3917
+          -97.7345,
+          30.3063
         ]
       },
       "properties": {
         "id": "p04",
-        "zip": "78759",
-        "area": "Northwest Austin / Great Hills",
-        "scope": "Demising / landlord turnover — office suite",
-        "sqft": 9280,
-        "valueRange": "Not listed",
-        "issueDate": "2026-12-21",
-        "categories": [
-          "office"
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -97.6632,
-          30.2813
-        ]
-      },
-      "properties": {
-        "id": "p05",
-        "zip": "78721",
-        "area": "East Austin",
-        "scope": "Cell tower equipment upgrade — cell tower",
-        "sqft": 140,
-        "valueRange": "Not listed",
-        "issueDate": "2026-12-21",
-        "categories": []
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -97.739,
-          30.3619
-        ]
-      },
-      "properties": {
-        "id": "p06",
-        "zip": "78757",
-        "area": "Crestview / Brentwood",
-        "scope": "Shade structure installation",
-        "sqft": 2040,
-        "valueRange": "Under $250K",
-        "issueDate": "2026-12-21",
-        "categories": []
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -97.7503,
-          30.2599
-        ]
-      },
-      "properties": {
-        "id": "p07",
-        "zip": "78704",
-        "area": "South Austin / Zilker",
-        "scope": "Fire damage restoration",
-        "sqft": 5000,
-        "valueRange": "Not listed",
-        "issueDate": "2026-12-21",
-        "categories": []
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -97.7373,
-          30.3048
-        ]
-      },
-      "properties": {
-        "id": "p08",
         "zip": "78751",
         "area": "Hyde Park",
         "scope": "Interior remodel — restaurant",
@@ -202,12 +120,32 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -97.8393,
-          30.2038
+          -97.7482,
+          30.1898
         ]
       },
       "properties": {
-        "id": "p09",
+        "id": "p05",
+        "zip": "78744",
+        "area": "Southeast Austin",
+        "scope": "Remodel — school facility",
+        "sqft": 3271,
+        "valueRange": "Not listed",
+        "issueDate": "2026-12-21",
+        "categories": []
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.8381,
+          30.1975
+        ]
+      },
+      "properties": {
+        "id": "p06",
         "zip": "78749",
         "area": "Southwest Austin",
         "scope": "Tenant finish-out — retail space",
@@ -224,40 +162,18 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -97.8046,
-          30.2577
+          -97.7478,
+          30.3859
         ]
       },
       "properties": {
-        "id": "p10",
-        "zip": "78746",
-        "area": "West Lake Hills / Rollingwood",
-        "scope": "Tenant finish-out — retail space",
-        "sqft": 978,
+        "id": "p07",
+        "zip": "78759",
+        "area": "Northwest Austin / Great Hills",
+        "scope": "Demising / landlord turnover — office suite",
+        "sqft": 9280,
         "valueRange": "Not listed",
-        "issueDate": "2026-12-22",
-        "categories": [
-          "retail"
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -97.6065,
-          30.3776
-        ]
-      },
-      "properties": {
-        "id": "p11",
-        "zip": "78653",
-        "area": "Manor",
-        "scope": "Addition and remodel — manufacturing / industrial space",
-        "sqft": 12130,
-        "valueRange": "Not listed",
-        "issueDate": "2026-12-22",
+        "issueDate": "2026-12-21",
         "categories": [
           "office"
         ]
@@ -268,96 +184,12 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -97.7216,
-          30.3368
+          -97.6679,
+          30.3993
         ]
       },
       "properties": {
-        "id": "p12",
-        "zip": "78752",
-        "area": "North Loop / Highland",
-        "scope": "Remodel with change of use — restaurant",
-        "sqft": 912,
-        "valueRange": "Not listed",
-        "issueDate": "2026-12-22",
-        "categories": [
-          "retail"
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -97.6554,
-          30.2808
-        ]
-      },
-      "properties": {
-        "id": "p13",
-        "zip": "78725",
-        "area": "East Austin / Hornsby Bend",
-        "scope": "New construction — wastewater / utility facility",
-        "sqft": 2875,
-        "valueRange": "$500K–$1M",
-        "issueDate": "2026-12-22",
-        "categories": []
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -97.7461,
-          30.266
-        ]
-      },
-      "properties": {
-        "id": "p14",
-        "zip": "78701",
-        "area": "Downtown",
-        "scope": "Remodel — lab space",
-        "sqft": 1030,
-        "valueRange": "Not listed",
-        "issueDate": "2026-12-22",
-        "categories": [
-          "office"
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -97.7765,
-          30.4419
-        ]
-      },
-      "properties": {
-        "id": "p15",
-        "zip": "78729",
-        "area": "Northwest Austin / Pond Springs",
-        "scope": "Exterior wall / facade work",
-        "sqft": 3000,
-        "valueRange": "Not listed",
-        "issueDate": "2026-12-22",
-        "categories": []
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -97.6719,
-          30.3933
-        ]
-      },
-      "properties": {
-        "id": "p16",
+        "id": "p08",
         "zip": "78753",
         "area": "North Austin",
         "scope": "Interior remodel — manufacturing / industrial space",
@@ -374,12 +206,120 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -97.7578,
-          30.3532
+          -97.6084,
+          30.372
         ]
       },
       "properties": {
-        "id": "p17",
+        "id": "p09",
+        "zip": "78653",
+        "area": "Manor",
+        "scope": "Addition and remodel — manufacturing / industrial space",
+        "sqft": 12130,
+        "valueRange": "Not listed",
+        "issueDate": "2026-12-22",
+        "categories": [
+          "office"
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.7715,
+          30.4411
+        ]
+      },
+      "properties": {
+        "id": "p10",
+        "zip": "78729",
+        "area": "Northwest Austin / Pond Springs",
+        "scope": "Exterior wall / facade work",
+        "sqft": 3000,
+        "valueRange": "Not listed",
+        "issueDate": "2026-12-22",
+        "categories": []
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.8076,
+          30.3302
+        ]
+      },
+      "properties": {
+        "id": "p11",
+        "zip": "78746",
+        "area": "West Lake Hills / Rollingwood",
+        "scope": "Tenant finish-out — retail space",
+        "sqft": 978,
+        "valueRange": "Not listed",
+        "issueDate": "2026-12-22",
+        "categories": [
+          "retail"
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.7502,
+          30.268
+        ]
+      },
+      "properties": {
+        "id": "p12",
+        "zip": "78701",
+        "area": "Downtown",
+        "scope": "Remodel — lab space",
+        "sqft": 1030,
+        "valueRange": "Not listed",
+        "issueDate": "2026-12-22",
+        "categories": [
+          "office"
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.7161,
+          30.3325
+        ]
+      },
+      "properties": {
+        "id": "p13",
+        "zip": "78752",
+        "area": "North Loop / Highland",
+        "scope": "Remodel with change of use — restaurant",
+        "sqft": 912,
+        "valueRange": "Not listed",
+        "issueDate": "2026-12-22",
+        "categories": [
+          "retail"
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.7531,
+          30.3529
+        ]
+      },
+      "properties": {
+        "id": "p14",
         "zip": "78731",
         "area": "Northwest Hills",
         "scope": "Remodel with change of use — restaurant",
@@ -396,52 +336,12 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -97.7482,
-          30.2753
+          -97.737,
+          30.3707
         ]
       },
       "properties": {
-        "id": "p18",
-        "zip": "78701",
-        "area": "Downtown",
-        "scope": "Shade structure installation",
-        "sqft": 1595,
-        "valueRange": "Not listed",
-        "issueDate": "2026-12-23",
-        "categories": []
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -97.6552,
-          30.3956
-        ]
-      },
-      "properties": {
-        "id": "p19",
-        "zip": "78753",
-        "area": "North Austin",
-        "scope": "Remodel",
-        "sqft": 100,
-        "valueRange": "Not listed",
-        "issueDate": "2026-12-23",
-        "categories": []
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -97.7402,
-          30.3704
-        ]
-      },
-      "properties": {
-        "id": "p20",
+        "id": "p15",
         "zip": "78759",
         "area": "Northwest Austin / Great Hills",
         "scope": "Remodel — office suite",
