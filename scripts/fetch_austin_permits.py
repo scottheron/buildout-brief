@@ -94,6 +94,11 @@ NOISE_PATTERNS = [
     r"hip roof (shade )?structure",
     r"\broofing\b",
     r"\btpo\b",
+    # No construction work, solar installations, and dated temporary events.
+    r"\bno (?:construction )?work (?:is )?proposed\b",
+    r"\bpv\b",
+    r"photovoltaic",
+    r"^\s*20\d{2}/\d{1,2}/\d{1,2}(?:\s*[-&].*)?\s*\|",
 ]
 NOISE_RE = re.compile("|".join(NOISE_PATTERNS), re.IGNORECASE)
 
@@ -189,6 +194,9 @@ def pick_coord(row, key):
 
 
 def is_noise(row):
+    # Completed, withdrawn, and void permits are not new build-out leads.
+    if (row.get("status_current") or "").strip().lower() in {"final", "withdrawn", "void"}:
+        return True
     if row.get("permit_type_desc") != "Building Permit":
         return True  # drop electrical / mechanical / plumbing trade permits, driveways
     if "sign" in (row.get("permit_class") or "").lower():
