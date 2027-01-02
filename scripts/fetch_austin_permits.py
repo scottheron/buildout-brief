@@ -193,6 +193,22 @@ def pick_coord(row, key):
     return f"{n:.6f}" if n is not None else ""
 
 
+# Pure repair / equipment-replacement jobs (no new tenant, no finish-out) aren't
+# useful leads for sign shops or cleaners. Kept only when the description also
+# mentions a remodel, renovation, finish-out, build-out, tenant, or change of use.
+REPAIR_RE = re.compile(
+    r"\b(stairs?|stairways?|landings?|handrails?|guardrails?|railings?|hvac|rtus?|rooftop (?:dx |hvac |mechanical )?units?|"
+    r"dx units?|condensers?|chillers?|boilers?|cooling towers?|elevators?|escalators?|fire alarms?|sprinklers?|"
+    r"generators?|balcon(?:y|ies)|structural repairs?|foundation repairs?|facade repairs?)\b",
+    re.IGNORECASE,
+)
+BUILDOUT_RE = re.compile(
+    r"remodel|renovat|finish[- ]?out|build[- ]?out|tenant|change of use|conversion|new construction|shell|"
+    r"remediat|fire damage|water damage|drywall|flooring",
+    re.IGNORECASE,
+)
+
+
 def is_noise(row):
     # Completed, withdrawn, and void permits are not new build-out leads.
     if (row.get("status_current") or "").strip().lower() in {"final", "withdrawn", "void"}:
@@ -204,7 +220,13 @@ def is_noise(row):
     if (row.get("work_class") or "").strip() not in KEEP_WORK_CLASSES:
         return True
     text = f"{row.get('description') or ''} {row.get('permit_class') or ''}"
-    return bool(NOISE_RE.search(text))
+    if NOISE_RE.search(text):
+        return True
+    desc = row.get("description") or ""
+    desc_pos = re.sub(r"\bno (?:change of use|tenant|remodel|shell)\b", " ", desc, flags=re.IGNORECASE)
+    if REPAIR_RE.search(desc) and not BUILDOUT_RE.search(desc_pos):
+        return True
+    return False
 
 
 def transform(rows, limit=None, dedupe=True):
